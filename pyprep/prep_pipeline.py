@@ -4,12 +4,13 @@
 # SPDX-License-Identifier: MIT
 
 import warnings
+from numbers import Real
 
 import mne
 from mne.utils import check_random_state
 
 from pyprep.reference import Reference
-from pyprep.removeTrend import removeTrend
+from pyprep.removeTrend import _filter_slices, removeTrend
 
 
 class PrepPipeline:
@@ -80,8 +81,10 @@ class PrepPipeline:
     reject_by_annotation : {None, 'omit'} | None
         How to handle BAD-annotated time segments (annotations starting with
         "BAD" or "bad") during channel quality assessment. If ``'omit'``,
-        annotated segments are excluded from analysis (clean segments are
-        concatenated). If ``None`` (default), annotations are ignored and the
+        clean segments are filtered separately, then concatenated for channel
+        quality assessment. Segments too short for the multitaper notch are
+        left unchanged at the line-noise removal stage, with a warning.
+        If ``None`` (default), annotations are ignored and the
         full recording is used. This is useful when recordings contain breaks
         or movement artifacts that shouldn't influence channel rejection
         decisions.
@@ -228,33 +231,66 @@ class PrepPipeline:
         if line_freqs is None:
             line_freqs = self.prep_params["line_freqs"]
 
-        # Remove slow drifts from the recording prior to filtering
-        self.EEG_new = removeTrend(
-            self.EEG_raw, self.sfreq, matlab_strict=self.matlab_strict
-        )
-
         # Remove line noise. When no filter kwargs are given, fall back to PREP's
         # default ``spectrum_fit`` settings; otherwise use the provided kwargs as-is.
-        if self.filter_kwargs is None:
-            self.EEG_clean = mne.filter.notch_filter(
-                self.EEG_new,
-                Fs=self.sfreq,
-                freqs=line_freqs,
-                method="spectrum_fit",
-                mt_bandwidth=2,
-                p_value=0.01,
-                filter_length="10s",
+        filter_kwargs = self.filter_kwargs
+        if filter_kwargs is None:
+            filter_kwargs = dict(
+                method="spectrum_fit", mt_bandwidth=2, p_value=0.01, filter_length="10s"
             )
-        else:
-            self.EEG_clean = mne.filter.notch_filter(
-                self.EEG_new,
-                Fs=self.sfreq,
-                freqs=line_freqs,
-                **self.filter_kwargs,
-            )
+        reject = self.ransac_settings["reject_by_annotation"]
+        spans = _filter_slices(self.raw_eeg, reject, self.matlab_strict)
+        min_samples = 0
+        if (
+            reject == "omit"
+            and not self.matlab_strict
+            and filter_kwargs.get("method") == "spectrum_fit"
+        ):
+            bandwidth = filter_kwargs.get("mt_bandwidth")
+            # DPSS needs time-bandwidth product >= 0.5. Without a bandwidth,
+            # MNE uses a fixed half-bandwidth of 4, which requires N > 8.
+            if bandwidth is None:
+                min_samples = 9
+            elif isinstance(bandwidth, Real) and 0 < bandwidth < self.sfreq:
+                min_samples = max(2, self.sfreq / bandwidth)
 
-        # Add the slow drifts back
-        self.EEG = self.EEG_raw - self.EEG_new + self.EEG_clean
+        n_times = self.raw_eeg.n_times
+        if spans == [slice(0, n_times)] and n_times >= min_samples:
+            self.EEG_new = removeTrend(
+                self.EEG_raw, self.sfreq, matlab_strict=self.matlab_strict
+            )
+            self.EEG_clean = mne.filter.notch_filter(
+                self.EEG_new, self.sfreq, line_freqs, **filter_kwargs
+            )
+            self.EEG = self.EEG_raw - self.EEG_new + self.EEG_clean
+        else:
+            # Keep the three public results independent and leave gaps untouched.
+            self.EEG_new = self.EEG_raw.copy()
+            self.EEG_clean = self.EEG_raw.copy()
+            self.EEG = self.EEG_raw.copy()
+            # The notch operates on a private buffer, never on the caller's data.
+            notch_kwargs = dict(filter_kwargs, copy=False)
+            skipped = 0
+            for span in spans:
+                detrended = self.EEG_new[:, span]
+                removeTrend(detrended, self.sfreq, copy=False)
+                clean = self.EEG_clean[:, span]
+                clean[:] = detrended
+                if span.stop - span.start < min_samples:
+                    skipped += 1
+                    continue
+                clean[:] = mne.filter.notch_filter(
+                    clean, self.sfreq, line_freqs, **notch_kwargs
+                )
+                self.EEG[:, span] -= detrended
+                self.EEG[:, span] += clean
+            if skipped:
+                warnings.warn(
+                    f"Skipping notch filtering on {skipped} clean segment(s) too short "
+                    "for the multitaper bandwidth; original samples were retained.",
+                    UserWarning,
+                    stacklevel=2,
+                )
         self.raw_eeg._data = self.EEG
         self._line_noise_removed = True
 
