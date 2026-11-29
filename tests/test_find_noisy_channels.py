@@ -184,6 +184,31 @@ def test_bad_by_hf_noise(raw_tmp):
     assert nd._extra_info["bad_by_hf_noise"]["channel_noisiness_sd"] == 1
 
 
+def test_bad_by_hf_noise_nan_noisiness():
+    """A single NaN noisiness value must not make noise_sd NaN for all channels."""
+    local_rng = np.random.default_rng(0)
+    n_chans, n_times = 16, 250 * 20
+    # Use power-of-two quanta so EEG00 equals the exact average reference.
+    common = local_rng.integers(-100, 100, size=n_times) * (2.0**-20)
+    data = np.zeros((n_chans, n_times))
+    for i in range(1, n_chans - 1, 2):
+        delta = local_rng.integers(-50, 50, size=n_times) * (2.0**-20)
+        data[i] = common + delta
+        data[i + 1] = common - delta
+    data[0] = common
+    data[-1] = common
+    ch_names = [f"EEG{i:02d}" for i in range(n_chans)]
+    raw = mne.io.RawArray(data, mne.create_info(ch_names, 250.0, "eeg"), verbose=False)
+
+    nd = NoisyChannels(raw, do_detrend=False, average_reference=True)
+    nd.find_bad_by_hfnoise()
+
+    assert nd.bad_by_hf_noise == ["EEG00", f"EEG{n_chans - 1:02d}"]
+    assert np.isfinite(nd._extra_info["bad_by_hf_noise"]["channel_noisiness_sd"])
+    zscores = nd._extra_info["bad_by_hf_noise"]["hf_noise_zscores"]
+    assert np.all(np.isfinite(zscores[1:-1]))
+
+
 def test_bad_by_dropout(raw_tmp):
     """Test detection of channels with excessive portions of flat signal."""
     # Add large dropout portions to the signal of a random channel
