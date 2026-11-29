@@ -7,10 +7,19 @@ import logging
 
 import mne
 import numpy as np
+from mne.annotations import _annotations_starts_stops
 
 from pyprep.utils import _eeglab_create_highpass, _eeglab_fir_filter
 
 logger = logging.getLogger(__name__)
+
+
+def _filter_slices(raw, reject_by_annotation, matlab_strict):
+    """Return the nonempty EEG spans to filter, in original sample coordinates."""
+    if reject_by_annotation != "omit" or matlab_strict:
+        return [slice(0, raw.n_times)]
+    starts, stops = _annotations_starts_stops(raw, ("edge", "bad"), invert=True)
+    return [slice(start, stop) for start, stop in zip(starts, stops) if start < stop]
 
 
 def removeTrend(

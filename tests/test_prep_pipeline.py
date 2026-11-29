@@ -6,12 +6,116 @@
 import warnings
 from unittest import mock
 
+import mne
 import numpy as np
 import pytest
 
 from pyprep.prep_pipeline import PrepPipeline
+from pyprep.reference import Reference
 
 from .conftest import make_random_mne_object
+
+
+@pytest.mark.parametrize("processor", [Reference, PrepPipeline])
+def test_nan_inside_and_outside_bad_annotation(raw_clean, montage, processor):
+    """Only a NaN outside the annotated gap should flag its channel."""
+    raw = raw_clean.copy().crop(tmax=30)
+    sfreq = int(raw.info["sfreq"])
+    raw._data[:, 10 * sfreq : 12 * sfreq] = np.nan
+    raw.set_annotations(mne.Annotations([10], [2], ["BAD_gap"]))
+    raw._data[0, 20 * sfreq] = np.nan
+    params = dict(ref_chs=raw.ch_names, reref_chs=raw.ch_names, line_freqs=[50])
+    if processor is Reference:
+        result = Reference(raw, params, ransac=False, reject_by_annotation="omit")
+        result.perform_reference()
+    else:
+        result = PrepPipeline(
+            raw, params, montage, ransac=False, reject_by_annotation="omit"
+        )
+        result.fit()
+
+    assert result.noisy_channels_original["bad_by_nan"] == [raw.ch_names[0]]
+    assert np.isfinite(result.raw.get_data(reject_by_annotation="omit")).all()
+    assert np.isnan(result.raw.get_data(start=10 * sfreq, stop=12 * sfreq)).all()
+
+
+@pytest.mark.parametrize(
+    "filter_kwargs",
+    [None, {"method": "fir", "copy": True}, {"method": "fir", "copy": False}],
+)
+def test_line_noise_filtered_only_between_bad_segments(montage, filter_kwargs):
+    """Clean intervals lose the line noise; an annotated interval is untouched."""
+    sfreq = 250
+    time = np.arange(30 * sfreq) / sfreq
+    line_noise = 1e-5 * np.sin(2 * np.pi * 50 * time)
+    signal = 2e-5 * np.sin(2 * np.pi * 9 * time)
+    data = signal + line_noise
+    data[13 * sfreq : 13 * sfreq + 3] = [np.nan, np.inf, -np.inf]
+    raw = mne.io.RawArray(data[None, :].copy(), mne.create_info(["Cz"], sfreq, "eeg"))
+    raw.set_annotations(mne.Annotations([0, 12], [0, 6], ["EDGE boundary", "BAD_gap"]))
+    prep = PrepPipeline(
+        raw,
+        dict(ref_chs="eeg", reref_chs="eeg", line_freqs=[50]),
+        montage,
+        reject_by_annotation="omit",
+        filter_kwargs=filter_kwargs,
+    )
+    prep.remove_line_noise()
+    filtered = prep.raw_eeg.get_data()[0]
+    np.testing.assert_array_equal(prep.EEG_raw[0], data)
+    gap = slice(12 * sfreq, 18 * sfreq)
+    np.testing.assert_array_equal(filtered[gap], data[gap])
+    for start, stop in ((2, 10), (20, 28)):
+        keep = slice(start * sfreq, stop * sfreq)
+        np.testing.assert_allclose(filtered[keep], signal[keep], atol=1e-6, rtol=0)
+
+
+@pytest.mark.parametrize(
+    "filter_kwargs,minimum",
+    [
+        (None, 125),
+        (dict(method="spectrum_fit", mt_bandwidth=4), 63),
+        (dict(method="spectrum_fit"), 9),
+    ],
+)
+def test_short_clean_segments_skip_only_notch(montage, filter_kwargs, minimum):
+    """Short prefix, island and suffix must not stop filtering longer intervals."""
+    sfreq = 250
+    # Alternate clean and BAD spans. One clean island is exactly at the limit.
+    lengths = [1, 250, minimum - 1, 250, minimum, 250, 3000, 250, 2]
+    bounds = np.r_[0, np.cumsum(lengths)]
+    time = np.arange(bounds[-1]) / sfreq
+    signal = 2e-5 * np.sin(2 * np.pi * 9 * time)
+    data = signal + 1e-5 * np.sin(2 * np.pi * 50 * time)
+    raw = mne.io.RawArray(data[None, :].copy(), mne.create_info(["Cz"], sfreq, "eeg"))
+    raw.set_annotations(
+        mne.Annotations(
+            bounds[1:-1:2] / sfreq, np.array(lengths[1::2]) / sfreq, ["BAD_gap"] * 4
+        )
+    )
+    prep = PrepPipeline(
+        raw,
+        dict(ref_chs="eeg", reref_chs="eeg", line_freqs=[50]),
+        montage,
+        reject_by_annotation="omit",
+        filter_kwargs=filter_kwargs,
+    )
+    with pytest.warns(UserWarning, match="Skipping notch.*3") as caught:
+        prep.remove_line_noise()
+    assert sum("Skipping notch" in str(w.message) for w in caught) == 1
+    output = prep.raw_eeg.get_data()[0]
+    for i in (0, 2, 8):
+        span = slice(bounds[i], bounds[i + 1])
+        np.testing.assert_array_equal(output[span], data[span])
+        np.testing.assert_array_equal(prep.EEG_clean[:, span], prep.EEG_new[:, span])
+    assert not np.array_equal(
+        prep.EEG_new[0, bounds[2] : bounds[3]], data[bounds[2] : bounds[3]]
+    )
+    # At the minimum length the notch runs; the longer segment preserves 9 Hz.
+    span = slice(bounds[4], bounds[5])
+    assert np.max(np.abs(output[span] - data[span])) > 1e-6
+    interior = slice(bounds[6] + sfreq, bounds[7] - sfreq)
+    np.testing.assert_allclose(output[interior], signal[interior], atol=1e-6, rtol=0)
 
 
 @pytest.mark.usefixtures("raw", "montage")
