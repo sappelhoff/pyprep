@@ -302,7 +302,9 @@ class Reference:
             "bad_by_hf_noise": [],
             "bad_by_correlation": [],
             "bad_by_SNR": [],
-            "bad_by_dropout": [],
+            "bad_by_dropout": (
+                [] if self.matlab_strict else noisy_detector.bad_by_dropout
+            ),
             "bad_by_psd": [],
             "bad_by_ransac": [],
             "bad_by_manual": self.bads_manual,
