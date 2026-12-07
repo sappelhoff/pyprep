@@ -177,6 +177,13 @@ class Reference:
         self.bad_before_interpolation = noisy_detector.get_bads(verbose=True)
         self.EEG_before_interpolation = self.EEG.copy()
         self.noisy_channels_before_interpolation = noisy_detector.get_bads(as_dict=True)
+        if not self.matlab_strict:
+            initial_dropout = self.noisy_channels_original["bad_by_dropout"]
+            self.bad_before_interpolation = _union(self.bad_before_interpolation, initial_dropout)
+            self.noisy_channels_before_interpolation["bad_by_dropout"] = _union(
+                self.noisy_channels_before_interpolation["bad_by_dropout"], initial_dropout
+            )
+            self.noisy_channels_before_interpolation["bad_all"] = self.bad_before_interpolation
         self.noisy_channels_before_interpolation["bad_by_manual"] = self.bads_manual
         self._extra_info["interpolated"] = noisy_detector._extra_info
 
@@ -302,7 +309,9 @@ class Reference:
             "bad_by_hf_noise": [],
             "bad_by_correlation": [],
             "bad_by_SNR": [],
-            "bad_by_dropout": [],
+            "bad_by_dropout": (
+                [] if self.matlab_strict else noisy_detector.bad_by_dropout
+            ),
             "bad_by_psd": [],
             "bad_by_ransac": [],
             "bad_by_manual": self.bads_manual,
