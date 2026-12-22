@@ -9,6 +9,13 @@ bugs and properly documented, it can be incorporated into the `main` branch.
 To help developing `pyprep`,
 you will need a few adjustments to your installation as shown below.
 
+## Getting help and reporting bugs
+
+Please [open an issue](https://github.com/sappelhoff/pyprep/issues/new/choose)
+for questions about using `pyprep`, bug reports, and feature requests.
+General questions about MNE-Python are best asked on the
+[MNE Forum](https://mne.discourse.group).
+
 ## Install the development version
 
 First make a fork of the repository under your `USERNAME` GitHub account.

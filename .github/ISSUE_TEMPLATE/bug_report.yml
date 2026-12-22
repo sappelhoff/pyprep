@@ -1,0 +1,27 @@
+name: Bug report
+description: Report a problem with pyprep
+labels: [bug]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened, and what did you expect?
+      description: Please include the full error message, if there is one.
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Code to reproduce the problem
+      description: Ideally a short script that uses simulated data or one of MNE-Python's example datasets.
+      render: python
+    validations:
+      required: true
+  - type: textarea
+    id: versions
+    attributes:
+      label: Versions
+      description: Output of `python -c "import mne, pyprep; print(pyprep.__version__); mne.sys_info()"`
+      render: text
+    validations:
+      required: true

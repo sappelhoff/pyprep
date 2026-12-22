@@ -89,6 +89,14 @@ somewhere of its own.
 See the `Logging section of the API documentation
 <https://pyprep.readthedocs.io/en/stable/api.html#logging>`_ for the details.
 
+Getting help
+============
+
+If you have a question about using ``pyprep`` or found a bug, please
+`open an issue on GitHub <https://github.com/sappelhoff/pyprep/issues/new/choose>`_.
+For general questions about MNE-Python, please use the
+`MNE Forum <https://mne.discourse.group>`_.
+
 Contributing
 ============
 
