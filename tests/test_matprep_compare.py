@@ -199,19 +199,9 @@ def test_compare_removeTrend(matprep_artifacts):
         matprep_raw.get_data(), sample_rate, detrendType="high pass", matlab_strict=True
     )
 
-    # Check MATLAB equivalence at start of recording
-    win_size = 500  # window of samples to check
-    assert np.allclose(actual[:, :win_size], expected[:, :win_size], equal_nan=True)
-
-    # Check MATLAB equivalence in middle of recording
-    win_start = int(actual.shape[1] / 2)
-    win_end = win_start + win_size
-    assert np.allclose(
-        actual[:, win_start:win_end], expected[:, win_start:win_end], equal_nan=True
-    )
-
-    # Check MATLAB equivalence at end of recording
-    assert np.allclose(actual[:, -win_size:], expected[:, -win_size:], equal_nan=True)
+    # Signals are in volts, so allclose's default atol would hide 0.01 uV errors
+    TOL = 1e-10
+    assert np.allclose(actual, expected, rtol=0, atol=TOL, equal_nan=True)
 
 
 class TestCompareNoisyChannels:
@@ -393,14 +383,8 @@ class TestCompareRobustReference:
 
     def test_full_signal(self, pyprep_reference, matprep_reference):
         """Compare the full post-reference signal between PyPREP and MatPREP."""
-        win_size = 500  # window of samples to check
-
-        # Compare signals at start of recording
-        pyprep_start = pyprep_reference.raw.get_data()[:, win_size]
-        matprep_start = matprep_reference.get_data()[:, win_size]
-        assert np.allclose(pyprep_start, matprep_start)
-
-        # Compare signals at end of recording
-        pyprep_end = pyprep_reference.raw.get_data()[:, -win_size:]
-        matprep_end = matprep_reference.get_data()[:, -win_size:]
-        assert np.allclose(pyprep_end, matprep_end)
+        # Signals are in volts, so allclose's default atol would hide 0.01 uV errors
+        TOL = 1e-10
+        pyprep_signal = pyprep_reference.raw.get_data()
+        matprep_signal = matprep_reference.get_data()
+        assert np.allclose(pyprep_signal, matprep_signal, rtol=0, atol=TOL)
