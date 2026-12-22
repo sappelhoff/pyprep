@@ -47,7 +47,6 @@ def removeTrend(
         Whether to operate on a copy of the input data (``True``) or to filter
         the input array in place (``False``). Filtering in place avoids
         allocating a second full-size copy of the data, but modifies the input.
-        Only affects the (default) ``'high pass'`` non-``matlab_strict`` path.
         Defaults to ``True``.
 
     Returns
@@ -72,6 +71,9 @@ def removeTrend(
     if len(EEG.shape) == 1:
         EEG = np.reshape(EEG, (1, EEG.shape[0]))
 
+    if copy:
+        EEG = EEG.copy()
+
     if detrendType.lower() == "high pass":
         if matlab_strict:
             picks = detrendChannels if detrendChannels else range(EEG.shape[0])
@@ -84,7 +86,7 @@ def removeTrend(
                 l_freq=detrendCutoff,
                 h_freq=None,
                 picks=detrendChannels,
-                copy=copy,
+                copy=False,
             )
 
     elif detrendType.lower() == "high pass sinc":
@@ -98,6 +100,7 @@ def removeTrend(
             picks=detrendChannels,
             filter_length=fOrder,
             fir_window="blackman",
+            copy=False,
         )
 
     elif detrendType.lower() == "local detrend":
