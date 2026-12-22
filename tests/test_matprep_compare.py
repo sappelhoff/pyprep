@@ -201,7 +201,7 @@ def test_compare_removeTrend(matprep_artifacts):
 
     # Signals are in volts, so allclose's default atol would hide 0.01 uV errors
     TOL = 1e-10
-    assert np.allclose(actual, expected, rtol=0, atol=TOL, equal_nan=True)
+    np.testing.assert_allclose(actual, expected, rtol=0, atol=TOL)
 
 
 class TestCompareNoisyChannels:
@@ -387,4 +387,4 @@ class TestCompareRobustReference:
         TOL = 1e-10
         pyprep_signal = pyprep_reference.raw.get_data()
         matprep_signal = matprep_reference.get_data()
-        assert np.allclose(pyprep_signal, matprep_signal, rtol=0, atol=TOL)
+        np.testing.assert_allclose(pyprep_signal, matprep_signal, rtol=0, atol=TOL)
