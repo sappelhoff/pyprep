@@ -73,8 +73,10 @@ class PrepPipeline:
         ``None``.
     filter_kwargs : {dict, None} | None
         Optional keywords arguments to be passed on to mne.filter.notch_filter.
-        Do not set the "x", Fs", and "freqs" arguments via the filter_kwargs
+        Do not set the "x", "Fs", and "freqs" arguments via the filter_kwargs
         parameter, but use the "raw" and "prep_params" parameters instead.
+        The "copy" argument is ignored, because the filter always has to work
+        on a copy of the data.
         If None is passed, the pyprep default settings for filtering are used
         instead.
     reject_by_annotation : {None, 'omit'} | None
@@ -234,7 +236,7 @@ class PrepPipeline:
         )
 
         # Remove line noise. When no filter kwargs are given, fall back to PREP's
-        # default ``spectrum_fit`` settings; otherwise use the provided kwargs as-is.
+        # default ``spectrum_fit`` settings; otherwise use the provided kwargs.
         if self.filter_kwargs is None:
             self.EEG_clean = mne.filter.notch_filter(
                 self.EEG_new,
@@ -246,11 +248,13 @@ class PrepPipeline:
                 filter_length="10s",
             )
         else:
+            # Filtering in place would overwrite EEG_new, which is still needed
+            # below to add the slow drifts back.
             self.EEG_clean = mne.filter.notch_filter(
                 self.EEG_new,
                 Fs=self.sfreq,
                 freqs=line_freqs,
-                **self.filter_kwargs,
+                **{**self.filter_kwargs, "copy": True},
             )
 
         # Add the slow drifts back
