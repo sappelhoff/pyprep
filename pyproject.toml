@@ -1,13 +1,12 @@
 [build-system]
 build-backend = "hatchling.build"
-requires = ["hatch-vcs", "hatchling"]
+requires = ["hatch-vcs", "hatchling>=1.27.0"]
 
 [project]
 authors = [{ name = "PyPREP developers" }]
 classifiers = [
   "Intended Audience :: Developers",
   "Intended Audience :: Science/Research",
-  "License :: OSI Approved",
   "Operating System :: MacOS",
   "Operating System :: Microsoft :: Windows",
   "Operating System :: POSIX :: Linux",
@@ -37,7 +36,8 @@ keywords = [
   "preprocessing",
   "python",
 ]
-license = { file = "LICENSE" }
+license = "MIT"
+license-files = ["LICENSE"]
 maintainers = [
   { email = "stefan.appelhoff@mailbox.org", name = "Stefan Appelhoff" },
 ]
