@@ -2,6 +2,7 @@
 
 Contributions are welcome in the form of feedback and discussion in issues,
 or pull requests for changes to the code.
+Please follow the [code of conduct](CODE_OF_CONDUCT.md).
 
 Once the implementation of a piece of functionality is considered to be free of
 bugs and properly documented, it can be incorporated into the `main` branch.
