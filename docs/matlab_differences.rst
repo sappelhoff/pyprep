@@ -12,7 +12,8 @@ to use different defaults than the MATLAB PREP.
 To override these differences, you can set the ``matlab_strict`` parameter
 for :class:`~pyprep.PrepPipeline`, :class:`~pyprep.Reference`, or
 :class:`~pyprep.NoisyChannels` to ``True`` in order to match the original
-PREP's internal math.
+PREP's internal math. The exception is line-noise removal, which has no
+MATLAB-strict mode (see `Differences in line-noise removal`_).
 
 .. contents:: Table of Contents
     :depth: 3
@@ -64,9 +65,9 @@ In MATLAB PREP, the default method of trend removal is to use EEGLAB's
 data. MNE's :func:`mne.filter.filter_data` offers similar functionality, but
 with two small differences:
 
-1) At some sampling rates, MNE's FIR filter is slightly shorter than EEGLAB's
-   (e.g., 845 instead of 847 samples at 256 Hz). At others, such as 160 Hz and
-   512 Hz, the filters are identical.
+1) With the default cutoff of 1 Hz, MNE's FIR filter is slightly shorter than
+   EEGLAB's at some sampling rates (e.g., 845 instead of 847 samples at 256 Hz).
+   At others, such as 160 Hz and 512 Hz, the filters are identical.
 2) The signal is padded differently at its edges: EEGLAB repeats the first and
    last sample, whereas MNE pads with a reflection of the signal.
 
@@ -88,7 +89,7 @@ Differences in line-noise removal
 ---------------------------------
 
 MATLAB PREP removes line noise with a modified version of the CleanLine plugin
-for EEGLAB. PyPREP instead uses :func:`mne.filter.notch_filter` with
+for EEGLAB. PyPREP instead uses :func:`mne.filter.notch_filter`, by default with
 ``method="spectrum_fit"``. Both estimate sinusoids at the line frequencies with
 a multitaper method and subtract them from the detrended signal, but they are
 separate implementations with different numerical results.
@@ -97,9 +98,10 @@ This difference is **not** affected by ``matlab_strict``: there is no
 reimplementation of CleanLine in PyPREP. As a consequence, the output of the
 full :class:`~pyprep.PrepPipeline` is not numerically identical to the output of
 MATLAB PREP, even with ``matlab_strict=True``. Small differences at this stage
-can change which channels are detected as bad later on. Trend removal, noisy
-channel detection, and robust referencing match MATLAB PREP when they are given
-the same input data.
+can change which channels are detected as bad later on. With
+``matlab_strict=True`` and ``random_state=435656``, trend removal, noisy channel
+detection, and robust referencing match MATLAB PREP when they are given the same
+input data.
 
 
 Differences in RANSAC
@@ -273,9 +275,7 @@ MATLAB PREP, PyPREP will use a Python reimplementation of ``eeg_interp`` instead
 when the ``matlab_strict`` parameter is set to ``True``.
 
 The choice of method also affects channels that are not interpolated, because
-interpolated channels contribute to the average reference. On the recording used
-in PyPREP's tests, it is the largest source of differences between the default
-output of PyPREP and MATLAB PREP.
+interpolated channels contribute to the average reference.
 
 
 PyPREP-Only Features
