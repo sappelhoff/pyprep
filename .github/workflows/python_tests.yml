@@ -82,7 +82,7 @@ jobs:
 
     - uses: actions/cache@v6
       with:
-        path: ${{ env.HOME }}/mne_data/MNE-eegbci-data
+        path: ~/mne_data/MNE-eegbci-data
         key: v-0-eegbci-${{ hashFiles('pyproject.toml') }}
 
     - uses: actions/cache@v6
