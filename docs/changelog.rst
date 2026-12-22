@@ -36,7 +36,7 @@ Bug
 
 Doc
 ~~~
-- Corrected the description of detrending in :ref:`matlab-diffs`: neither EEGLAB's nor MNE's filter shifts the phase of the signal. Also documented the differences in line-noise removal, by `Stefan Appelhoff`_
+- Corrected the description of detrending in :ref:`matlab-diffs`: neither EEGLAB's nor MNE's filter shifts the phase of the signal. Also documented the differences in line-noise removal, by `Stefan Appelhoff`_ (:gh:`231`)
 
 .. _changes_0_10_0:
 
