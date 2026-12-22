@@ -29,14 +29,21 @@ jobs:
       with:
         python-version: "3.11"
 
+    - uses: actions/cache@v6
+      with:
+        path: ~/mne_data/MNE-eegbci-data
+        key: v-0-eegbci-minimum-versions
+
     - name: Install lowest supported dependency versions
       run: |
-        python -m pip install --upgrade pip uv
+        python -m pip install uv
         uv pip install --system --resolution lowest-direct -e .
         uv pip install --system pytest pytest-cov pytest-sugar
 
     - name: Display versions and environment information
-      run: mne sys_info
+      run: |
+        mne sys_info
+        uv pip list --system
 
     - name: Test with pytest
       run: pytest
