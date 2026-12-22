@@ -34,6 +34,10 @@ Bug
 ~~~
 - :class:`~pyprep.PrepPipeline` now removes line noise when ``filter_kwargs`` contains ``copy=False``. Previously, the data were returned with the line noise still in them, without an error or warning. The ``copy`` argument is now ignored, by `Stefan Appelhoff`_ (:gh:`228`)
 
+Doc
+~~~
+- Corrected the description of detrending in :ref:`matlab-diffs`: neither EEGLAB's nor MNE's filter shifts the phase of the signal. Also documented the differences in line-noise removal, by `Stefan Appelhoff`_
+
 .. _changes_0_10_0:
 
 Version 0.10.0 (2026-10-27)

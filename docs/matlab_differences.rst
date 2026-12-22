@@ -9,7 +9,7 @@ Although PyPREP aims to be a faithful reimplementation of the original MATLAB
 version of PREP, there are a few places where PyPREP has deliberately chosen
 to use different defaults than the MATLAB PREP.
 
-To override these differerences, you can set the ``matlab_strict`` parameter
+To override these differences, you can set the ``matlab_strict`` parameter
 for :class:`~pyprep.PrepPipeline`, :class:`~pyprep.Reference`, or
 :class:`~pyprep.NoisyChannels` to ``True`` in order to match the original
 PREP's internal math.
@@ -62,26 +62,44 @@ influence from trends in the signal.
 In MATLAB PREP, the default method of trend removal is to use EEGLAB's
 ``pop_eegfiltnew``, which creates and applies an FIR high-pass filter to the
 data. MNE's :func:`mne.filter.filter_data` offers similar functionality, but
-with two key differences:
+with two small differences:
 
-1) MNE's method of FIR filter design has minor differences, resulting in
-   slightly lower FIR filter orders than EEGLAB for the same input
-   values (e.g. 845 instead of EEGLAB's 847).
-2) EEGLAB's ``pop_eegfiltnew`` only applies the filter to the signal forwards,
-   resulting in minor phase shift in the filtered signal. By contrast, MNE
-   defaults to applying the filter both forwards and backwards, eliminating any
-   phase shift from the filtering process.
+1) At some sampling rates, MNE's FIR filter is slightly shorter than EEGLAB's
+   (e.g., 845 instead of 847 samples at 256 Hz). At others, such as 160 Hz and
+   512 Hz, the filters are identical.
+2) The signal is padded differently at its edges: EEGLAB repeats the first and
+   last sample, whereas MNE pads with a reflection of the signal.
+
+Both methods compensate for the delay of the filter and therefore do not shift
+the phase of the signal.
 
 As a result of these differences, :class:`~pyprep.NoisyChannels` values also
 differ slightly (on the order of ~0.002) for RANSAC correlations between the
 filtering methods.
 
-Because MNE's filtering code is faster and technically preferable (due to
-the lack of phase shift) PyPREP defaults to using :func:`mne.filter.filter_data`
-for high-pass trend removal. However, for exact numeric equivalence, PyPREP
-has a basic re-implementation of EEGLAB's ``pop_eegfiltnew`` in Python that
-produces identical results to MATLAB PREP's ``removeTrend`` when the
-``matlab_strict`` parameter is set to ``True``.
+To rely on MNE's maintained and widely used filtering code, PyPREP defaults to
+using :func:`mne.filter.filter_data` for high-pass trend removal. However, for
+numeric equivalence, PyPREP has a basic re-implementation of EEGLAB's
+``pop_eegfiltnew`` in Python that reproduces the results of MATLAB PREP's
+``removeTrend`` when the ``matlab_strict`` parameter is set to ``True``.
+
+
+Differences in line-noise removal
+---------------------------------
+
+MATLAB PREP removes line noise with a modified version of the CleanLine plugin
+for EEGLAB. PyPREP instead uses :func:`mne.filter.notch_filter` with
+``method="spectrum_fit"``. Both estimate sinusoids at the line frequencies with
+a multitaper method and subtract them from the detrended signal, but they are
+separate implementations with different numerical results.
+
+This difference is **not** affected by ``matlab_strict``: there is no
+reimplementation of CleanLine in PyPREP. As a consequence, the output of the
+full :class:`~pyprep.PrepPipeline` is not numerically identical to the output of
+MATLAB PREP, even with ``matlab_strict=True``. Small differences at this stage
+can change which channels are detected as bad later on. Trend removal, noisy
+channel detection, and robust referencing match MATLAB PREP when they are given
+the same input data.
 
 
 Differences in RANSAC
@@ -185,7 +203,7 @@ For readability, here's the same formula written in Python code::
 
 Because the EEG data will have already been filtered to remove slow drifts in
 baseline before RANSAC, the signals correlated by this method will already be
-roughly mean-centered. and will thus produce similar values to normal Pearson
+roughly mean-centered and will thus produce similar values to normal Pearson
 correlation. However, to avoid making any assumptions about the signal for any
 given channel / window, PyPREP defaults to normal Pearson correlation unless
 strict MATLAB equivalence is requested.
@@ -253,6 +271,11 @@ MNE's :meth:`~mne.io.Raw.interpolate_bads` method for interpolation during and
 following robust referencing. However, for full numeric equivalence with
 MATLAB PREP, PyPREP will use a Python reimplementation of ``eeg_interp`` instead
 when the ``matlab_strict`` parameter is set to ``True``.
+
+The choice of method also affects channels that are not interpolated, because
+interpolated channels contribute to the average reference. On the recording used
+in PyPREP's tests, it is the largest source of differences between the default
+output of PyPREP and MATLAB PREP.
 
 
 PyPREP-Only Features
