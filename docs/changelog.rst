@@ -33,7 +33,7 @@ Changelog
 Bug
 ~~~
 - :class:`~pyprep.PrepPipeline` now removes line noise when ``filter_kwargs`` contains ``copy=False``. Previously, the data were returned with the line noise still in them, without an error or warning. The ``copy`` argument is now ignored, by `Stefan Appelhoff`_ (:gh:`228`)
-- :class:`~pyprep.PrepPipeline` with ``matlab_strict=True`` now adds slow drifts back after line-noise removal, like MATLAB PREP and like the default mode. Previously, the returned data were high-pass filtered at 1 Hz, because :func:`pyprep.removeTrend.removeTrend` overwrote its input. That function now respects its ``copy`` argument for all detrending types, by `Stefan Appelhoff`_
+- :class:`~pyprep.PrepPipeline` with ``matlab_strict=True`` now adds slow drifts back after line-noise removal, like MATLAB PREP and like the default mode. Previously, the returned data were high-pass filtered at 1 Hz, because :func:`pyprep.removeTrend.removeTrend` overwrote its input. That function now respects its ``copy`` argument for all detrending types, by `Stefan Appelhoff`_ (:gh:`229`)
 
 .. _changes_0_10_0:
 
