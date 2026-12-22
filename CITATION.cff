@@ -100,15 +100,15 @@ references:
       - family-names: Kothe
         given-names: Christian
       - family-names: Su
-        given-names: Kyungmin Su
+        given-names: Kyung-Min
       - family-names: Robbins
         given-names: Kay A.
     doi: 10.3389/fninf.2015.00016
-    issue: 16
+    start: 16
     journal: "Frontiers in Neuroinformatics"
-    scope: "Cite this paper if you in addition to PyPREP, because it describes the original pipeline."
+    scope: "Cite this paper in addition to PyPREP, because it describes the original pipeline."
     title: "The PREP pipeline: standardized preprocessing for large-scale EEG analysis"
     type: article
-    volume: 42
+    volume: 9
     year: 2015
 ...
