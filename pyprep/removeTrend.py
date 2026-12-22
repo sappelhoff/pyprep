@@ -47,6 +47,7 @@ def removeTrend(
         Whether to operate on a copy of the input data (``True``) or to filter
         the input array in place (``False``). Filtering in place avoids
         allocating a second full-size copy of the data, but modifies the input.
+        With ``matlab_strict``, filtering still needs temporary arrays.
         Defaults to ``True``.
 
     Returns
