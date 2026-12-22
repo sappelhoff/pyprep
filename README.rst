@@ -45,6 +45,20 @@ For documentation, see the:
 `Preprocessing Pipeline (PREP) <https://doi.org/10.3389/fninf.2015.00016>`_
 for EEG data, working with `MNE-Python <https://mne.tools>`_.
 
+Average referencing can spread the noise of a single bad channel to the whole
+recording, and finding bad channels by eye is slow and subjective.
+PREP removes line noise, detects and interpolates bad channels automatically,
+and re-references the data to an average that is not contaminated by them.
+The original implementation requires MATLAB. ``pyprep`` makes the method
+available in Python, operates directly on MNE-Python ``Raw`` objects, and has an
+optional mode that closely follows the computations of the MATLAB version (see
+`Differences from PREP
+<https://pyprep.readthedocs.io/en/stable/matlab_differences.html>`_).
+
+``pyprep`` is intended for researchers who want to clean EEG recordings
+reproducibly, and for developers who need automated bad channel detection in
+their own pipelines.
+
 Installation
 ============
 
