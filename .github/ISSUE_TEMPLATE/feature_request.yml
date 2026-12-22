@@ -1,0 +1,15 @@
+name: Feature request
+description: Suggest a new feature or a change
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to do that pyprep does not support?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: If the change would make pyprep differ from MATLAB PREP, please say so.
