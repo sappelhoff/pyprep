@@ -1,6 +1,6 @@
 [build-system]
 build-backend = "hatchling.build"
-requires = ["hatch-vcs", "hatchling"]
+requires = ["hatch-vcs", "hatchling>=1.27.0"]
 
 [project]
 authors = [{ name = "PyPREP developers" }]
