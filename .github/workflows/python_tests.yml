@@ -13,6 +13,41 @@ on:
     - cron: "0 4 * * MON"
 
 jobs:
+  test-minimum-versions:
+    runs-on: ubuntu-latest
+    env:
+      TZ: Europe/Berlin
+      FORCE_COLOR: true
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
+        fetch-tags: true
+
+    - name: Set up Python 3.11
+      uses: actions/setup-python@v7
+      with:
+        python-version: "3.11"
+
+    - uses: actions/cache@v6
+      with:
+        path: ~/mne_data/MNE-eegbci-data
+        key: v-0-eegbci-minimum-versions
+
+    - name: Install lowest supported dependency versions
+      run: |
+        python -m pip install uv
+        uv pip install --system --resolution lowest-direct -e .
+        uv pip install --system pytest pytest-cov pytest-sugar
+
+    - name: Display versions and environment information
+      run: |
+        mne sys_info
+        uv pip list --system
+
+    - name: Test with pytest
+      run: pytest
+
   test:
     strategy:
       fail-fast: false
@@ -47,7 +82,7 @@ jobs:
 
     - uses: actions/cache@v6
       with:
-        path: ${{ env.HOME }}/mne_data/MNE-eegbci-data
+        path: ~/mne_data/MNE-eegbci-data
         key: v-0-eegbci-${{ hashFiles('pyproject.toml') }}
 
     - uses: actions/cache@v6

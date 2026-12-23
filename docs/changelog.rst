@@ -28,6 +28,11 @@ Changelog
 ~~~~~~~~~
 - :class:`~pyprep.NoisyChannels` now uses MNE for low-pass filtering in default mode. This changes results at all sampling rates above 100 Hz and allows rates such as 8 kHz. Dropouts are checked before low-pass filtering. MATLAB-strict mode retains the original filter and reports when its frequency grid cannot resolve the transition. Fixed a crash when fewer than two usable channels remain in a correlation window, by `Daria Agafonova`_ (:gh:`220`)
 - With ``do_detrend=True`` and ``reject_by_annotation="omit"``, :class:`~pyprep.NoisyChannels` now high-pass filters each segment between BAD annotations separately. NaNs inside BAD segments (e.g., ``BAD_NAN`` from :func:`mne.preprocessing.annotate_nan`) no longer spread over the whole channel and flag every channel as bad-by-NaN, and artifacts inside BAD segments no longer leak into the retained data. This changes results for all recordings with BAD annotations, by `Benedikt Ehinger`_ (:gh:`222`)
+- Raise the minimum versions of NumPy (2.1.0) and SciPy (1.14.0) to those that MNE-Python 1.13 already requires, and of psutil to 5.9.5, and test the lowest supported versions in continuous integration, by `Stefan Appelhoff`_ (:gh:`232`)
+
+Bug
+~~~
+- :class:`~pyprep.PrepPipeline` now removes line noise when ``filter_kwargs`` contains ``copy=False``. Previously, the data were returned with the line noise still in them, without an error or warning. The ``copy`` argument is now ignored, by `Stefan Appelhoff`_ (:gh:`228`)
 - :meth:`~pyprep.NoisyChannels.find_bad_by_hfnoise` now ignores NaNs when computing the robust standard deviation of channel noisiness, matching MATLAB PREP. Previously, a single usable channel with NaN noisiness (e.g., a channel identical to the average reference with ``average_reference=True``) turned all noisiness z-scores into NaN and flagged every usable channel as bad-by-high-frequency-noise. This changes which channels are flagged as bad-by-high-frequency-noise whenever a usable channel has NaN noisiness, by `Chen-Yang Su`_ (:gh:`225`)
 
 .. _changes_0_10_0:

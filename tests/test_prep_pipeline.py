@@ -6,6 +6,7 @@
 import warnings
 from unittest import mock
 
+import mne
 import numpy as np
 import pytest
 
@@ -86,6 +87,29 @@ def test_prep_pipeline_filter_kwargs(raw, montage):
     # and the `raw` property returns the EEG data unchanged.
     assert prep.raw_non_eeg is None
     assert prep.raw.ch_names == prep.raw_eeg.ch_names
+
+
+def test_line_noise_removed_with_copy_false(montage):
+    """In-place filter_kwargs still remove line noise and keep slow drifts."""
+    sfreq = 250
+    times = np.arange(30 * sfreq) / sfreq
+    signal = 2e-5 * np.sin(2 * np.pi * 9 * times)
+    signal += 5e-5 * np.sin(2 * np.pi * 0.1 * times)
+    line_noise = 1e-5 * np.sin(2 * np.pi * 50 * times)
+    raw = mne.io.RawArray(
+        (signal + line_noise)[np.newaxis], mne.create_info(["Cz"], sfreq, "eeg")
+    )
+    prep_params = {"ref_chs": "eeg", "reref_chs": "eeg", "line_freqs": [50]}
+
+    prep = PrepPipeline(
+        raw, prep_params, montage, filter_kwargs={"method": "fir", "copy": False}
+    )
+    prep.remove_line_noise()
+
+    # Leave out the edges, where the filters have transients
+    inner = slice(5 * sfreq, -5 * sfreq)
+    cleaned = prep.raw_eeg.get_data()[0]
+    np.testing.assert_allclose(cleaned[inner], signal[inner], rtol=0, atol=1e-7)
 
 
 @pytest.mark.usefixtures("raw", "montage")
