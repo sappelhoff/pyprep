@@ -64,6 +64,9 @@ authors:
     - given-names: Benedikt
       family-names: Ehinger
       affiliation: 'University of Stuttgart, Stuttgart, Germany'
+    - given-names: Chen-Yang
+      family-names: Su
+      orcid: 'https://orcid.org/0000-0001-6071-4660'
     - given-names: Huihao
       family-names: Jing
 type: software
