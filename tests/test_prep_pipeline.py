@@ -262,6 +262,41 @@ def test_prep_pipeline_keeps_prep_params(montage):
     assert prep.prep_params["reref_chs"] == ch_names
 
 
+@pytest.mark.parametrize("mains_freq, max_error", [(50.0, 0.35e-6), (50.02, 1e-6)])
+def test_line_noise_removal_recovers_signal(montage, mains_freq, max_error):
+    """Mains noise and its harmonic are removed, and the signal next to them stays.
+
+    The nominal frequencies are given. MNE versions differ in how well they
+    follow mains that are off by 0.02 Hz, which the larger tolerance allows for.
+    """
+    sfreq = 250
+    times = np.arange(60 * sfreq) / sfreq
+    rng = np.random.default_rng(0)
+    signal = 2e-6 * rng.standard_normal((2, len(times)))
+    for freq in (48, 52, 98, 102):
+        signal += 5e-6 * np.sin(2 * np.pi * freq * times + rng.uniform(0, 2 * np.pi))
+    line_noise = 1e-5 * np.sin(2 * np.pi * mains_freq * times + 1)
+    line_noise += 3e-6 * np.sin(2 * np.pi * 2 * mains_freq * times + 2)
+    raw = mne.io.RawArray(
+        signal + [line_noise, np.zeros_like(line_noise)],
+        mne.create_info(["Cz", "Pz"], sfreq, "eeg"),
+    )
+    prep_params = {"ref_chs": "eeg", "reref_chs": "eeg", "line_freqs": [50, 100]}
+
+    prep = PrepPipeline(raw, prep_params, montage)
+    prep.remove_line_noise()
+
+    inner = slice(10 * sfreq, -10 * sfreq)
+    error = (prep.raw_eeg.get_data() - signal)[:, inner]
+    error_noisy, error_clean = np.std(error, axis=1)
+    assert error_noisy < max_error
+    assert error_clean < 0.35e-6
+
+    for harmonic, max_left in ((1, 0.5e-6), (2, 0.3e-6)):
+        wave = np.exp(-2j * np.pi * harmonic * mains_freq * times[inner])
+        assert 2 * np.abs(np.mean(error[0] * wave)) < max_left
+
+
 @pytest.mark.usefixtures("raw", "montage")
 def test_prep_pipeline_stages_match_fit(raw, montage):
     """Running the stages manually should be identical to calling fit()."""
