@@ -549,11 +549,11 @@ class NoisyChannels:
                 _mad(self.EEGData - self.EEGFiltered, axis=1),
                 _mad(self.EEGFiltered, axis=1),
             )
-            # NaN-robust z-score: the center uses nanmedian (noisiness may hold
-            # NaNs), so the MAD-style spread is computed inline rather than with
-            # ``_mad``, which centers on the plain median.
+            # NaN-robust z-score: center and spread both use nanmedian
+            # (noisiness may hold NaNs), so this is computed inline rather than
+            # with ``_mad``, which propagates NaNs.
             noise_median = np.nanmedian(noisiness)
-            noise_sd = np.median(np.abs(noisiness - noise_median)) * MAD_TO_SD
+            noise_sd = np.nanmedian(np.abs(noisiness - noise_median)) * MAD_TO_SD
             noise_zscore[self.usable_idx] = (noisiness - noise_median) / noise_sd
 
         # Flag channels with much more high-frequency noise than the median channel

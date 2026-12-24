@@ -192,6 +192,76 @@ def test_prep_pipeline_filter_kwargs(raw, montage):
     assert prep.raw.ch_names == prep.raw_eeg.ch_names
 
 
+def test_line_noise_removed_with_copy_false(montage):
+    """In-place filter_kwargs still remove line noise and keep slow drifts."""
+    sfreq = 250
+    times = np.arange(30 * sfreq) / sfreq
+    signal = 2e-5 * np.sin(2 * np.pi * 9 * times)
+    signal += 5e-5 * np.sin(2 * np.pi * 0.1 * times)
+    line_noise = 1e-5 * np.sin(2 * np.pi * 50 * times)
+    raw = mne.io.RawArray(
+        (signal + line_noise)[np.newaxis], mne.create_info(["Cz"], sfreq, "eeg")
+    )
+    prep_params = {"ref_chs": "eeg", "reref_chs": "eeg", "line_freqs": [50]}
+
+    prep = PrepPipeline(
+        raw, prep_params, montage, filter_kwargs={"method": "fir", "copy": False}
+    )
+    prep.remove_line_noise()
+
+    # Leave out the edges, where the filters have transients
+    inner = slice(5 * sfreq, -5 * sfreq)
+    cleaned = prep.raw_eeg.get_data()[0]
+    np.testing.assert_allclose(cleaned[inner], signal[inner], rtol=0, atol=1e-7)
+
+
+@pytest.mark.parametrize("matlab_strict", [False, True])
+def test_line_noise_removal_keeps_slow_drifts(montage, matlab_strict):
+    """Slow drifts are added back after line-noise removal."""
+    sfreq = 160
+    times = np.arange(60 * sfreq) / sfreq
+    drift = 1e-4 * np.sin(2 * np.pi * 0.05 * times)
+    line_noise = 1e-5 * np.sin(2 * np.pi * 60 * times)
+    raw = mne.io.RawArray(
+        (drift + line_noise)[np.newaxis], mne.create_info(["Cz"], sfreq, "eeg")
+    )
+    prep_params = {"ref_chs": "eeg", "reref_chs": "eeg", "line_freqs": [60]}
+
+    prep = PrepPipeline(raw, prep_params, montage, matlab_strict=matlab_strict)
+    prep.remove_line_noise()
+
+    inner = slice(10 * sfreq, -10 * sfreq)
+    cleaned = prep.raw_eeg.get_data()[0]
+    np.testing.assert_allclose(cleaned[inner], drift[inner], rtol=0, atol=1e-6)
+
+
+@pytest.mark.usefixtures("montage")
+def test_prep_pipeline_keeps_prep_params(montage):
+    """The prep_params dict of the user must not be changed."""
+    sfreq = 100
+    times = np.arange(10 * sfreq)
+    prep_params = {"ref_chs": "eeg", "reref_chs": "eeg", "line_freqs": []}
+    prep_params_orig = prep_params.copy()
+
+    ch_names = ["Fz", "Cz", "Pz", "Oz"]
+    raw, _, _ = make_random_mne_object(
+        ch_names, ["eeg"] * 4, times, sfreq, rng=np.random.default_rng(1)
+    )
+    prep = PrepPipeline(raw, prep_params, montage)
+    assert prep_params == prep_params_orig
+    assert prep.prep_params["ref_chs"] == ch_names
+    assert prep.prep_params["max_iterations"] == 4
+
+    # "eeg" must be resolved again for a recording with other channels
+    ch_names = ["C3", "C4", "Cz"]
+    raw, _, _ = make_random_mne_object(
+        ch_names, ["eeg"] * 3, times, sfreq, rng=np.random.default_rng(2)
+    )
+    prep = PrepPipeline(raw, prep_params, montage)
+    assert prep.prep_params["ref_chs"] == ch_names
+    assert prep.prep_params["reref_chs"] == ch_names
+
+
 @pytest.mark.usefixtures("raw", "montage")
 def test_prep_pipeline_stages_match_fit(raw, montage):
     """Running the stages manually should be identical to calling fit()."""

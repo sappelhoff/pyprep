@@ -53,6 +53,29 @@ def test_detrend():
     assert np.sqrt(np.mean(error3**2)) < 0.1
 
 
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"detrendType": "high pass"},
+        {"detrendType": "high pass", "matlab_strict": True},
+        {"detrendType": "high pass sinc"},
+        {"detrendType": "local detrend"},
+    ],
+)
+def test_input_is_not_modified_by_default(kwargs):
+    """The input array is only overwritten when copy=False."""
+    rng = np.random.default_rng(0)
+    signal = rng.normal(size=(2, 3000)) + np.linspace(0, 10, 3000)
+    original = signal.copy()
+
+    copied = removeTrend.removeTrend(signal, sample_rate=100, **kwargs)
+    np.testing.assert_array_equal(signal, original)
+
+    in_place = removeTrend.removeTrend(signal, sample_rate=100, copy=False, **kwargs)
+    np.testing.assert_array_equal(in_place, copied)
+    np.testing.assert_array_equal(signal, copied)
+
+
 def test_detrend_rejects_unusable_step_size():
     """A local-detrend step size that cannot work raises instead of detrending."""
     signal = np.zeros(100)
