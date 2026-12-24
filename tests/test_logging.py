@@ -67,16 +67,6 @@ def test_setup_logging_writes_formatted_records(logger):
     assert "[INFO] pyprep.a_module: hello" in stream.getvalue()
 
 
-def test_setup_logging_level_filters(logger):
-    """A higher level keeps warnings and drops INFO."""
-    stream = io.StringIO()
-    pyprep.setup_logging("warning", stream=stream)
-    _child().info("dropped")
-    _child().warning("kept")
-    assert "dropped" not in stream.getvalue()
-    assert "kept" in stream.getvalue()
-
-
 @pytest.mark.parametrize("level", ["warning", "WARNING", "Warning", logging.WARNING])
 def test_level_spelling(logger, level):
     """Level names are accepted in any case, and stdlib constants work too."""

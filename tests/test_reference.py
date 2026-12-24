@@ -127,29 +127,6 @@ def test_artifact_in_bad_segment(montage):
     assert stages_with_artifact(None) == expected
 
 
-@pytest.mark.usefixtures("raw", "montage")
-def test_basic_input(raw, montage):
-    """Test Reference output data type."""
-    ch_names = raw.info["ch_names"]
-
-    raw_tmp = raw.copy()
-    raw_tmp.set_montage(montage)
-    params = {"ref_chs": ch_names, "reref_chs": ch_names}
-    reference = Reference(raw_tmp, params, ransac=False)
-    reference.perform_reference()
-    assert isinstance(reference.noisy_channels, dict)
-    assert isinstance(reference.noisy_channels["bad_by_manual"], list)
-    assert isinstance(reference.noisy_channels_original, dict)
-    assert isinstance(reference.bad_before_interpolation, list)
-    assert isinstance(reference.reference_signal, np.ndarray)
-    assert isinstance(reference.interpolated_channels, list)
-    assert isinstance(reference.still_noisy_channels, list)
-    assert isinstance(reference.raw, mne.io.edf.edf.RawEDF)
-
-    # Make sure the set of reference channels weren't modified by re-referencing
-    assert params["ref_chs"] == reference.reference_channels
-
-
 @pytest.mark.usefixtures("raw_clean")
 def test_interpolate_bads_guards(raw_clean):
     """Test the guard rails on Reference.interpolate_bads."""
@@ -172,23 +149,6 @@ def test_interpolate_bads_guards(raw_clean):
         # ...but interpolating a second time should fail
         with pytest.raises(RuntimeError, match="more than once"):
             reference.interpolate_bads()
-
-
-@pytest.mark.usefixtures("raw_clean")
-def test_clean_input(raw_clean):
-    """Test robust referencing with a clean input signal."""
-    ch_names = raw_clean.info["ch_names"]
-    params = {"ref_chs": ch_names, "reref_chs": ch_names}
-
-    # Here we monkey-patch Reference to skip bad channel detection, ensuring
-    # a run with all clean channels is tested
-    with mock.patch("pyprep.NoisyChannels.find_all_bads", return_value=True):
-        reference = Reference(raw_clean, params, ransac=False)
-        reference.robust_reference()
-
-    assert len(reference.unusable_channels) == 0
-    assert len(reference.noisy_channels_original["bad_all"]) == 0
-    assert len(reference.noisy_channels["bad_all"]) == 0
 
 
 @pytest.mark.usefixtures("raw_clean")

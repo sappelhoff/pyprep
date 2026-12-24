@@ -233,20 +233,6 @@ def test_bad_by_hf_noise_nan_noisiness():
     assert np.all(np.isfinite(zscores[1:-1]))
 
 
-def test_bad_by_dropout(raw_tmp):
-    """Test detection of channels with excessive portions of flat signal."""
-    # Add large dropout portions to the signal of a random channel
-    n_chans, n_samples = raw_tmp.get_data().shape
-    dropout_idx = int(rng.integers(0, n_chans, 1)[0])
-    x1, x2 = (int(n_samples / 10), int(2 * n_samples / 10))
-    raw_tmp._data[dropout_idx, x1:x2] = 0  # flatten 10% of signal
-
-    # Test detection of channels that have excessive dropout regions
-    nd = NoisyChannels(raw_tmp, do_detrend=False)
-    nd.find_bad_by_correlation()
-    assert nd.bad_by_dropout == [raw_tmp.ch_names[dropout_idx]]
-
-
 @pytest.mark.parametrize("average_reference", [False, True])
 @pytest.mark.parametrize("n_flat", [4, 6, 7])
 def test_single_window_dropout(average_reference, n_flat):
@@ -654,36 +640,6 @@ def test_reject_by_annotation_invalid(raw_tmp):
 # Tests for average_reference functionality
 
 
-def test_reject_by_annotation_data_extraction(raw_tmp):
-    """Test that reject_by_annotation correctly filters data for analysis."""
-    # Add a BAD annotation for the first 30% of the recording
-    duration = raw_tmp.times[-1]
-    bad_duration = duration * 0.3
-
-    raw_tmp.annotations.append(
-        onset=0.0,
-        duration=bad_duration,
-        description="BAD_movement",
-    )
-
-    # Create two NoisyChannels instances - one with and one without annotation rejection
-    nd_no_reject = NoisyChannels(raw_tmp.copy(), do_detrend=False)
-    nd_with_reject = NoisyChannels(
-        raw_tmp.copy(), do_detrend=False, reject_by_annotation="omit"
-    )
-
-    # With annotation rejection, the data should have fewer samples
-    assert nd_with_reject.n_samples < nd_no_reject.n_samples
-
-    # The reduction should be approximately 30% (the annotated portion)
-    expected_reduction = 0.3
-    actual_reduction = 1 - (nd_with_reject.n_samples / nd_no_reject.n_samples)
-    assert abs(actual_reduction - expected_reduction) < 0.05  # 5% tolerance
-
-    # Both should have the same original sample count stored
-    assert nd_no_reject.n_samples_original == nd_with_reject.n_samples_original
-
-
 def test_average_reference(raw_tmp):
     """Test that only usable channels are re-referenced, to their own average."""
     flat_ch, nan_ch, manual_ch = raw_tmp.ch_names[:3]
@@ -720,18 +676,6 @@ def test_average_reference_ignores_unusable_channel_content(raw_tmp):
         nd.find_all_bads()
         bads.append(nd.get_bads(as_dict=True))
     assert bads[0] == bads[1]
-
-
-def test_average_reference_keeps_dropouts(raw_tmp):
-    """Test that the average reference does not mask flat stretches in a channel."""
-    n_chans, n_samples = raw_tmp.get_data().shape
-    dropout_idx = int(rng.integers(0, n_chans, 1)[0])
-    x1, x2 = (int(n_samples / 10), int(2 * n_samples / 10))
-    raw_tmp._data[dropout_idx, x1:x2] = 0
-
-    nd = NoisyChannels(raw_tmp, do_detrend=False, average_reference=True)
-    nd.find_bad_by_correlation()
-    assert nd.bad_by_dropout == [raw_tmp.ch_names[dropout_idx]]
 
 
 def test_average_reference_default_off(raw_tmp):

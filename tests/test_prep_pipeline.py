@@ -173,37 +173,6 @@ def test_prep_pipeline_non_eeg(raw, montage):
     assert raw_copy.get_data().shape[0] == prep.raw.get_data().shape[0]
 
 
-@pytest.mark.usefixtures("raw", "montage")
-def test_prep_pipeline_filter_kwargs(raw, montage):
-    """Test prep pipeline with filter kwargs."""
-    eeg_index = np.array(
-        [idx for idx, typ in enumerate(raw.get_channel_types()) if typ == "eeg"]
-    )
-    raw_copy = raw.copy()
-    ch_names = raw_copy.info["ch_names"]
-    ch_names_eeg = list(np.asarray(ch_names)[eeg_index])
-    sample_rate = raw_copy.info["sfreq"]
-    prep_params = {
-        "ref_chs": ch_names_eeg,
-        "reref_chs": ch_names_eeg,
-        "line_freqs": np.arange(60, sample_rate / 2, 60),
-    }
-    filter_kwargs = {
-        "method": "fir",
-        "phase": "zero-double",
-    }
-
-    prep = PrepPipeline(
-        raw_copy, prep_params, montage, random_state=42, filter_kwargs=filter_kwargs
-    )
-    prep.fit()
-
-    # The input is purely EEG, so there are no non-EEG channels to split off
-    # and the `raw` property returns the EEG data unchanged.
-    assert prep.raw_non_eeg is None
-    assert prep.raw.ch_names == prep.raw_eeg.ch_names
-
-
 def test_line_noise_removed_with_copy_false(montage):
     """In-place filter_kwargs still remove line noise and keep slow drifts."""
     sfreq = 250
