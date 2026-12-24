@@ -112,6 +112,26 @@ def test_line_noise_removed_with_copy_false(montage):
     np.testing.assert_allclose(cleaned[inner], signal[inner], rtol=0, atol=1e-7)
 
 
+@pytest.mark.parametrize("matlab_strict", [False, True])
+def test_line_noise_removal_keeps_slow_drifts(montage, matlab_strict):
+    """Slow drifts are added back after line-noise removal."""
+    sfreq = 160
+    times = np.arange(60 * sfreq) / sfreq
+    drift = 1e-4 * np.sin(2 * np.pi * 0.05 * times)
+    line_noise = 1e-5 * np.sin(2 * np.pi * 60 * times)
+    raw = mne.io.RawArray(
+        (drift + line_noise)[np.newaxis], mne.create_info(["Cz"], sfreq, "eeg")
+    )
+    prep_params = {"ref_chs": "eeg", "reref_chs": "eeg", "line_freqs": [60]}
+
+    prep = PrepPipeline(raw, prep_params, montage, matlab_strict=matlab_strict)
+    prep.remove_line_noise()
+
+    inner = slice(10 * sfreq, -10 * sfreq)
+    cleaned = prep.raw_eeg.get_data()[0]
+    np.testing.assert_allclose(cleaned[inner], drift[inner], rtol=0, atol=1e-6)
+
+
 @pytest.mark.usefixtures("raw", "montage")
 def test_prep_pipeline_stages_match_fit(raw, montage):
     """Running the stages manually should be identical to calling fit()."""
