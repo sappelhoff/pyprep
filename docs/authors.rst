@@ -15,3 +15,4 @@
 .. _Roy Eric Wieske: https://github.com/Randomidous
 .. _Benedikt Ehinger: https://github.com/behinger
 .. _Chen-Yang Su: https://github.com/chenyangsu
+.. _Huihao Jing: https://github.com/Egbertjing

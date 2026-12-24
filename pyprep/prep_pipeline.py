@@ -169,7 +169,7 @@ class PrepPipeline:
         # so it is not set for that object
 
         self.EEG_raw = self.raw_eeg.get_data()
-        self.prep_params = prep_params
+        self.prep_params = prep_params.copy()
         if self.prep_params["ref_chs"] == "eeg":
             self.prep_params["ref_chs"] = self.ch_names_eeg
         if self.prep_params["reref_chs"] == "eeg":

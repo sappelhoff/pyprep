@@ -132,6 +132,33 @@ def test_line_noise_removal_keeps_slow_drifts(montage, matlab_strict):
     np.testing.assert_allclose(cleaned[inner], drift[inner], rtol=0, atol=1e-6)
 
 
+@pytest.mark.usefixtures("montage")
+def test_prep_pipeline_keeps_prep_params(montage):
+    """The prep_params dict of the user must not be changed."""
+    sfreq = 100
+    times = np.arange(10 * sfreq)
+    prep_params = {"ref_chs": "eeg", "reref_chs": "eeg", "line_freqs": []}
+    prep_params_orig = prep_params.copy()
+
+    ch_names = ["Fz", "Cz", "Pz", "Oz"]
+    raw, _, _ = make_random_mne_object(
+        ch_names, ["eeg"] * 4, times, sfreq, rng=np.random.default_rng(1)
+    )
+    prep = PrepPipeline(raw, prep_params, montage)
+    assert prep_params == prep_params_orig
+    assert prep.prep_params["ref_chs"] == ch_names
+    assert prep.prep_params["max_iterations"] == 4
+
+    # "eeg" must be resolved again for a recording with other channels
+    ch_names = ["C3", "C4", "Cz"]
+    raw, _, _ = make_random_mne_object(
+        ch_names, ["eeg"] * 3, times, sfreq, rng=np.random.default_rng(2)
+    )
+    prep = PrepPipeline(raw, prep_params, montage)
+    assert prep.prep_params["ref_chs"] == ch_names
+    assert prep.prep_params["reref_chs"] == ch_names
+
+
 @pytest.mark.usefixtures("raw", "montage")
 def test_prep_pipeline_stages_match_fit(raw, montage):
     """Running the stages manually should be identical to calling fit()."""
