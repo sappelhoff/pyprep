@@ -33,6 +33,7 @@ Changelog
 Bug
 ~~~
 - :class:`~pyprep.PrepPipeline` now removes line noise when ``filter_kwargs`` contains ``copy=False``. Previously, the data were returned with the line noise still in them, without an error or warning. The ``copy`` argument is now ignored, by `Stefan Appelhoff`_ (:gh:`228`)
+- :meth:`~pyprep.NoisyChannels.find_bad_by_hfnoise` now ignores NaNs when computing the robust standard deviation of channel noisiness, matching MATLAB PREP. Previously, a single usable channel with NaN noisiness (e.g., a channel identical to the average reference with ``average_reference=True``) turned all noisiness z-scores into NaN and flagged every usable channel as bad-by-high-frequency-noise. This changes which channels are flagged as bad-by-high-frequency-noise whenever a usable channel has NaN noisiness, by `Chen-Yang Su`_ (:gh:`225`)
 
 .. _changes_0_10_0:
 
