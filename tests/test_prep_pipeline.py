@@ -13,7 +13,19 @@ import pytest
 from pyprep.prep_pipeline import PrepPipeline
 from pyprep.reference import Reference
 
-from .conftest import make_random_mne_object
+from .conftest import make_random_mne_object, simulate_eeg
+
+
+@pytest.fixture(scope="module")
+def prep_fit(raw, montage):
+    """Return the result of `PrepPipeline.fit` without RANSAC."""
+    prep_params = {
+        "ref_chs": "eeg",
+        "reref_chs": "eeg",
+        "line_freqs": np.arange(60, raw.info["sfreq"] / 2, 60),
+    }
+    prep = PrepPipeline(raw.copy(), prep_params, montage, ransac=False, random_state=42)
+    return prep.fit()
 
 
 @pytest.mark.parametrize("processor", [Reference, PrepPipeline])
@@ -235,6 +247,100 @@ def test_line_noise_removal_keeps_slow_drifts(montage, matlab_strict):
     np.testing.assert_allclose(cleaned[inner], drift[inner], rtol=0, atol=1e-6)
 
 
+def test_line_freqs_argument(montage):
+    """Frequencies given to remove_line_noise replace those in prep_params."""
+    sfreq = 250
+    times = np.arange(30 * sfreq) / sfreq
+    line_noise = 1e-5 * np.sin(2 * np.pi * 50 * times)
+    raw = mne.io.RawArray(line_noise[np.newaxis], mne.create_info(["Cz"], sfreq, "eeg"))
+    prep_params = {"ref_chs": "eeg", "reref_chs": "eeg", "line_freqs": []}
+    prep = PrepPipeline(raw, prep_params, montage)
+    prep.remove_line_noise(line_freqs=[50])
+
+    # Leave out the edges, where the filters have transients
+    cleaned = prep.raw_eeg.get_data()[0, 5 * sfreq : -5 * sfreq]
+    np.testing.assert_allclose(cleaned, 0, atol=1e-6)
+
+
+def test_fit_uses_filter_kwargs(montage):
+    """A wide notch filter removes what the default method would keep."""
+    raw = simulate_eeg(montage)
+    tone = 3e-6 * np.sin(2 * np.pi * 46 * raw.times)
+    raw._data[14] += tone
+    prep_params = {"ref_chs": "eeg", "reref_chs": "eeg", "line_freqs": [50]}
+
+    def tone_left(filter_kwargs):
+        prep = PrepPipeline(
+            raw, prep_params, montage, ransac=False, filter_kwargs=filter_kwargs
+        ).fit()
+        assert raw.ch_names[14] not in prep.interpolated_channels
+        return prep.raw.get_data()[14] @ tone / (tone @ tone)
+
+    wide = {"method": "fir", "phase": "zero-double", "notch_widths": 20}
+    assert tone_left(wide) < 0.1
+    assert tone_left(None) > 0.9
+
+
+@pytest.mark.parametrize(
+    "setting",
+    [{"matlab_strict": True}, {"reject_by_annotation": "omit"}, {"ransac": True}],
+)
+def test_settings_reach_robust_reference(montage, setting):
+    """Without line noise, the pipeline does the same as Reference."""
+    raw = simulate_eeg(montage, seconds=10.5)
+    # One channel for each setting, bad only if that setting is on or off
+    during = (raw.times >= 3) & (raw.times < 6)
+    raw._data[14, during] += 1e-3 * np.sin(2 * np.pi * 20 * raw.times[during])
+    raw.set_annotations(mne.Annotations([2.5], [4], ["BAD_artifact"]))
+    raw._data[0] = raw._data[raw.ch_names.index("Oz")]
+    prep_params = {"ref_chs": raw.ch_names, "reref_chs": raw.ch_names, "line_freqs": []}
+
+    def reference(settings):
+        rng = np.random.RandomState(3)
+        result = Reference(raw, prep_params, random_state=rng, **settings)
+        return result.perform_reference().raw.get_data(), rng.get_state()[1:3]
+
+    settings = {"ransac": False} | setting
+    expected, (expected_keys, expected_pos) = reference(settings)
+    assert not np.allclose(expected, reference({"ransac": False})[0], atol=1e-9)
+
+    rng = np.random.RandomState(3)
+    prep = PrepPipeline(raw, prep_params, montage, random_state=rng, **settings).fit()
+    np.testing.assert_array_equal(prep.raw.get_data(), expected)
+    # Only RANSAC draws from the given random state, and the same numbers in both
+    keys, pos = rng.get_state()[1:3]
+    assert (pos != np.random.RandomState(3).get_state()[2]) == settings["ransac"]
+    np.testing.assert_array_equal(keys, expected_keys)
+    assert pos == expected_pos
+
+
+@pytest.mark.filterwarnings("ignore:Robust referencing is being performed")
+@pytest.mark.parametrize("method", ["fit", "robust_reference"])
+def test_max_iterations(montage, method):
+    """Robust referencing stops at the limit if it always finds more bad channels.
+
+    Like MATLAB PREP, it stops once the counter, which starts at 0, exceeds the
+    limit. There is one detection before the loop and two after it.
+    """
+    raw = simulate_eeg(montage, seconds=4)
+    prep_params = {
+        "ref_chs": "eeg",
+        "reref_chs": "eeg",
+        "line_freqs": [],
+        "max_iterations": 2,
+    }
+    n_detections = 0
+
+    def find_one_more(self, **kwargs):
+        nonlocal n_detections
+        n_detections += 1
+        self.bad_by_deviation = self.ch_names_original[:n_detections].tolist()
+
+    with mock.patch("pyprep.NoisyChannels.find_all_bads", new=find_one_more):
+        getattr(PrepPipeline(raw, prep_params, montage), method)()
+    assert n_detections == 1 + (2 + 2) + 2
+
+
 @pytest.mark.usefixtures("montage")
 def test_prep_pipeline_keeps_prep_params(montage):
     """The prep_params dict of the user must not be changed."""
@@ -263,7 +369,7 @@ def test_prep_pipeline_keeps_prep_params(montage):
 
 
 @pytest.mark.usefixtures("raw", "montage")
-def test_prep_pipeline_stages_match_fit(raw, montage):
+def test_prep_pipeline_stages_match_fit(raw, montage, prep_fit):
     """Running the stages manually should be identical to calling fit()."""
     sfreq = raw.info["sfreq"]
     prep_params = {
@@ -272,13 +378,7 @@ def test_prep_pipeline_stages_match_fit(raw, montage):
         "line_freqs": np.arange(60, sfreq / 2, 60),
     }
 
-    # The all-in-one fit() path
-    prep_fit = PrepPipeline(
-        raw.copy(), prep_params, montage, ransac=False, random_state=42
-    )
-    prep_fit.fit()
-
-    # The equivalent manual, staged path
+    # Run the stages one by one, with the settings of prep_fit
     prep_staged = PrepPipeline(
         raw.copy(), prep_params, montage, ransac=False, random_state=42
     )
@@ -293,7 +393,7 @@ def test_prep_pipeline_stages_match_fit(raw, montage):
 
 
 @pytest.mark.usefixtures("raw", "montage")
-def test_prep_pipeline_skip_interpolation(raw, montage):
+def test_prep_pipeline_skip_interpolation(raw, montage, prep_fit):
     """Robust referencing with interpolate_bads=False should skip interpolation."""
     sfreq = raw.info["sfreq"]
     prep_params = {
@@ -302,13 +402,7 @@ def test_prep_pipeline_skip_interpolation(raw, montage):
         "line_freqs": np.arange(60, sfreq / 2, 60),
     }
 
-    # Full pipeline (with interpolation) for reference
-    prep_full = PrepPipeline(
-        raw.copy(), prep_params, montage, ransac=False, random_state=42
-    )
-    prep_full.fit()
-
-    # Same pipeline, but with the final interpolation disabled
+    # Same settings as prep_fit, but with the final interpolation disabled
     prep_noint = PrepPipeline(
         raw.copy(), prep_params, montage, ransac=False, random_state=42
     )
@@ -316,7 +410,7 @@ def test_prep_pipeline_skip_interpolation(raw, montage):
     prep_noint.robust_reference(interpolate_bads=False)
 
     # Bad channels detected post-reference are the same (interpolation is later)
-    assert prep_noint.bad_before_interpolation == prep_full.bad_before_interpolation
+    assert prep_noint.bad_before_interpolation == prep_fit.bad_before_interpolation
     assert prep_noint.reference_before_interpolation is not None
     assert prep_noint.EEG_before_interpolation is not None
 

@@ -80,8 +80,19 @@ def test_setup_logging_level_filters(logger):
 @pytest.mark.parametrize("level", ["warning", "WARNING", "Warning", logging.WARNING])
 def test_level_spelling(logger, level):
     """Level names are accepted in any case, and stdlib constants work too."""
-    pyprep.setup_logging(level, stream=io.StringIO())
+    stream = io.StringIO()
+    pyprep.setup_logging(level, stream=stream, fmt="%(message)s")
     assert logger.level == logging.WARNING
+    _child().info("dropped")
+    _child().warning("kept")
+    assert stream.getvalue() == "kept\n"
+
+
+def test_setup_logging_does_not_print_twice(logger, caplog):
+    """The records do not reach a handler on the root logger as well."""
+    pyprep.setup_logging(stream=io.StringIO())
+    _child().info("once")
+    assert caplog.records == []
 
 
 def test_setup_logging_is_idempotent(logger):
