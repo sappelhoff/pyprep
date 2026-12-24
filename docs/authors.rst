@@ -14,3 +14,4 @@
 .. _John Veillette: https://github.com/john-veillette
 .. _Roy Eric Wieske: https://github.com/Randomidous
 .. _Benedikt Ehinger: https://github.com/behinger
+.. _Huihao Jing: https://github.com/Egbertjing

@@ -33,6 +33,7 @@ Changelog
 Bug
 ~~~
 - :class:`~pyprep.PrepPipeline` now removes line noise when ``filter_kwargs`` contains ``copy=False``. Previously, the data were returned with the line noise still in them, without an error or warning. The ``copy`` argument is now ignored, by `Stefan Appelhoff`_ (:gh:`228`)
+- :class:`~pyprep.PrepPipeline` no longer changes the ``prep_params`` dict it is given. Previously, ``"eeg"`` in ``ref_chs`` and ``reref_chs`` was replaced by the channel names of the recording, so that reusing the dict for a recording with other channels referenced to the channels of the first one, by `Huihao Jing`_ (:gh:`238`)
 
 .. _changes_0_10_0:
 

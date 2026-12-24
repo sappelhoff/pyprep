@@ -64,6 +64,8 @@ authors:
     - given-names: Benedikt
       family-names: Ehinger
       affiliation: 'University of Stuttgart, Stuttgart, Germany'
+    - given-names: Huihao
+      family-names: Jing
 type: software
 repository-code: 'https://github.com/sappelhoff/pyprep'
 license: MIT
