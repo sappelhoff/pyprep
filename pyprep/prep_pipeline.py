@@ -7,6 +7,7 @@ import warnings
 from numbers import Real
 
 import mne
+import numpy as np
 from mne.utils import check_random_state
 
 from pyprep.reference import Reference
@@ -78,6 +79,8 @@ class PrepPipeline:
         parameter, but use the "raw" and "prep_params" parameters instead.
         The "copy" argument is ignored, because the filter always has to work
         on a copy of the data.
+        Unless "notch_widths" is given, each line frequency divided by 200 is
+        used, whatever the default of the installed MNE version is.
         If None is passed, the pyprep default settings for filtering are used
         instead.
     reject_by_annotation : {None, 'omit'} | None
@@ -241,6 +244,10 @@ class PrepPipeline:
             filter_kwargs = dict(
                 method="spectrum_fit", mt_bandwidth=2, p_value=0.01, filter_length="10s"
             )
+        if line_freqs is not None:
+            # MNE accepts negative frequencies, but no negative widths.
+            notch_widths = np.abs(line_freqs) / 200
+            filter_kwargs = {"notch_widths": notch_widths, **filter_kwargs}
         reject = self.ransac_settings["reject_by_annotation"]
         spans = _filter_slices(self.raw_eeg, reject, self.matlab_strict)
         min_samples = 0

@@ -128,6 +128,11 @@ median channel), and by 8% to 23% in the four recordings with the strongest line
 noise. In four recordings, one or two more channels were interpolated. Use the
 same MNE version for all recordings of a study, and report it.
 
+The width of the filter (``notch_widths``) does not depend on the MNE version.
+PyPREP sets it to the line frequency divided by 200, which is MNE's default up to
+version 1.14. MNE will double its default in version 1.15. To use another width,
+include ``notch_widths`` in the ``filter_kwargs`` of :class:`~pyprep.PrepPipeline`.
+
 
 Differences in RANSAC
 ---------------------
