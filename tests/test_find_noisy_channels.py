@@ -135,7 +135,7 @@ def test_bad_by_flat(raw_tmp):
 
 
 def test_bad_by_flat_criteria():
-    """A channel is flat if its SD or its MAD is below 1e-15 V."""
+    """A channel that is zero most of the time is flat, a very weak one is not."""
     data = np.random.default_rng(0).normal(scale=1e-5, size=(6, 3000))
     # Mostly zero, so the MAD is zero, but the SD is about 1e-6 V
     data[1] = 0

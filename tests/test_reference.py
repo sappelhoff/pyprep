@@ -59,8 +59,7 @@ def test_reference_and_rereferenced_channels(montage):
     reference.perform_reference()
 
     interpolated = reference.interpolated_channels
-    assert raw.ch_names[5] in interpolated
-    assert isinstance(interpolated, list)
+    assert interpolated == [raw.ch_names[5]]
     assert isinstance(reference.still_noisy_channels, list)
     assert params == {"ref_chs": ref_chs, "reref_chs": reref_chs}
     assert reference.raw.annotations == raw.annotations

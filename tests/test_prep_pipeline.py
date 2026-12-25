@@ -220,15 +220,18 @@ def test_line_freqs_argument(montage):
     """Frequencies given to remove_line_noise replace those in prep_params."""
     sfreq = 250
     times = np.arange(30 * sfreq) / sfreq
-    line_noise = 1e-5 * np.sin(2 * np.pi * 50 * times)
-    raw = mne.io.RawArray(line_noise[np.newaxis], mne.create_info(["Cz"], sfreq, "eeg"))
-    prep_params = {"ref_chs": "eeg", "reref_chs": "eeg", "line_freqs": []}
+    at_50_hz, at_60_hz = (1e-5 * np.sin(2 * np.pi * f * times) for f in (50, 60))
+    raw = mne.io.RawArray(
+        (at_50_hz + at_60_hz)[np.newaxis], mne.create_info(["Cz"], sfreq, "eeg")
+    )
+    prep_params = {"ref_chs": "eeg", "reref_chs": "eeg", "line_freqs": [60]}
     prep = PrepPipeline(raw, prep_params, montage)
     prep.remove_line_noise(line_freqs=[50])
 
     # Leave out the edges, where the filters have transients
-    cleaned = prep.raw_eeg.get_data()[0, 5 * sfreq : -5 * sfreq]
-    np.testing.assert_allclose(cleaned, 0, atol=1e-6)
+    inner = slice(5 * sfreq, -5 * sfreq)
+    cleaned = prep.raw_eeg.get_data()[0, inner]
+    np.testing.assert_allclose(cleaned, at_60_hz[inner], rtol=0, atol=1e-6)
 
 
 def test_fit_uses_filter_kwargs(montage):
@@ -284,8 +287,15 @@ def test_settings_reach_robust_reference(montage, setting):
 
 
 @pytest.mark.filterwarnings("ignore:Robust referencing is being performed")
-@pytest.mark.parametrize("method", ["fit", "robust_reference"])
-def test_max_iterations(montage, method):
+@pytest.mark.parametrize(
+    "method, in_prep_params, kwargs",
+    [
+        ("fit", 2, {}),
+        ("robust_reference", 2, {}),
+        ("robust_reference", 4, {"max_iterations": 2}),
+    ],
+)
+def test_max_iterations(montage, method, in_prep_params, kwargs):
     """Robust referencing stops at the limit if it always finds more bad channels.
 
     Like MATLAB PREP, it stops once the counter, which starts at 0, exceeds the
@@ -296,7 +306,7 @@ def test_max_iterations(montage, method):
         "ref_chs": "eeg",
         "reref_chs": "eeg",
         "line_freqs": [],
-        "max_iterations": 2,
+        "max_iterations": in_prep_params,
     }
     n_detections = 0
 
@@ -306,7 +316,7 @@ def test_max_iterations(montage, method):
         self.bad_by_deviation = self.ch_names_original[:n_detections].tolist()
 
     with mock.patch("pyprep.NoisyChannels.find_all_bads", new=find_one_more):
-        getattr(PrepPipeline(raw, prep_params, montage), method)()
+        getattr(PrepPipeline(raw, prep_params, montage), method)(**kwargs)
     assert n_detections == 1 + (2 + 2) + 2
 
 
