@@ -352,6 +352,23 @@ When ``reject_by_annotation`` is set to ``'omit'``, MNE's
 computing channel quality metrics. The final processed output retains the
 original continuous structure with all time points intact.
 
+High-pass filtering and line-noise removal are applied to each segment between
+BAD annotations separately, so that artifacts and NaNs in BAD segments do not
+spread into the retained data. BAD segments keep their line noise in the output.
+
+.. note::
+
+   With MNE-Python 1.13, line noise can remain in clean segments, because
+   ``method="spectrum_fit"`` of :func:`mne.filter.notch_filter` subtracts a
+   sinusoid at the frequency bin closest to the line frequency, and for most
+   segment lengths no bin falls exactly on it. In simulated segments of 2 to 30 s
+   with line noise at 50 Hz, 1 to 65% of its amplitude remained, depending on the
+   length of the segment. A
+   `change in MNE-Python <https://github.com/mne-tools/mne-python/pull/14310>`_
+   that is not released yet reduces this to 1 to 2%. Clean segments too short for
+   the filter (less than 0.5 s by default) keep their line noise, and PyPREP emits
+   a warning.
+
 .. note::
 
    This feature is intended for excluding a small number of longer segments

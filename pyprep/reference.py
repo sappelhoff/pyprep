@@ -9,7 +9,7 @@ import numpy as np
 from mne.utils import check_random_state
 
 from pyprep.find_noisy_channels import NoisyChannels
-from pyprep.removeTrend import removeTrend
+from pyprep.removeTrend import _filter_slices, removeTrend
 from pyprep.utils import _eeglab_interpolate_bads, _set_diff, _union
 
 logger = logging.getLogger(__name__)
@@ -58,8 +58,8 @@ class Reference:
     reject_by_annotation : {None, 'omit'} | None
         How to handle BAD-annotated time segments (annotations starting with
         "BAD" or "bad") during channel quality assessment. If ``'omit'``,
-        annotated segments are excluded from analysis (clean segments are
-        concatenated). If ``None`` (default), annotations are ignored and the
+        clean segments are detrended separately and concatenated for channel
+        quality assessment. If ``None`` (default), annotations are ignored and the
         full recording is used. This is useful when recordings contain breaks
         or movement artifacts that shouldn't influence channel rejection
         decisions.
@@ -270,9 +270,15 @@ class Reference:
 
         """
         raw = self.raw.copy()
-        raw._data = removeTrend(
-            raw.get_data(), self.sfreq, matlab_strict=self.matlab_strict
-        )
+        for span in _filter_slices(
+            raw, self.ransac_settings["reject_by_annotation"], self.matlab_strict
+        ):
+            removeTrend(
+                raw._data[:, span],
+                self.sfreq,
+                matlab_strict=self.matlab_strict,
+                copy=False,
+            )
 
         # Determine unusable channels and remove them from the reference channels
         noisy_detector = NoisyChannels(
