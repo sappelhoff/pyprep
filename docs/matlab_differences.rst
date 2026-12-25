@@ -104,6 +104,31 @@ detection, and robust referencing match MATLAB PREP when they are given the same
 input data.
 
 
+Dependence on the MNE version
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Because MNE does the filtering, the results of :class:`~pyprep.PrepPipeline` can
+change when MNE is updated, even if PyPREP stays the same. After releasing
+version 1.13.2, MNE rewrote its ``spectrum_fit`` method
+(`mne-python#14310 <https://github.com/mne-tools/mne-python/pull/14310>`_):
+
+- Up to version 1.13.2, a sinusoid is subtracted at every frequency bin within
+  ±1/400 of the given line frequency (e.g., 49.875 to 50.125 Hz).
+- The rewritten method searches that range for the strongest line, separately for
+  each channel and window of 10 s, estimates its exact frequency, and subtracts
+  one sinusoid. This is more accurate, above all if the line noise is not exactly
+  at the given frequency, but it takes several times as long.
+
+This affects :class:`~pyprep.PrepPipeline` with the default ``filter_kwargs`` or
+with ``method="spectrum_fit"``, also if ``matlab_strict=True``. It does not affect
+other filter methods, nor :class:`~pyprep.NoisyChannels` and
+:class:`~pyprep.Reference` used on their own. In 15 recordings of the EEGBCI
+dataset, the line-noise step returned signals that differed by 0.5% to 3% (RMS,
+median channel), and by 8% to 23% in the four recordings with the strongest line
+noise. In four recordings, one or two more channels were interpolated. Use the
+same MNE version for all recordings of a study, and report it.
+
+
 Differences in RANSAC
 ---------------------
 

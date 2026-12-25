@@ -220,6 +220,7 @@ class PrepPipeline:
         while preserving unrelated background signal in the same frequency ranges
         (to minimize distortions in the power-spectral density). The filter can be
         configured via the ``filter_kwargs`` argument of :class:`PrepPipeline`.
+        The results depend on the installed version of MNE (see :ref:`matlab-diffs`).
 
         Parameters
         ----------
