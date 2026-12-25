@@ -314,6 +314,7 @@ def _pipeline_with_sinusoids(montage, freqs, **kwargs):
         ({"method": "spectrum_fit"}, np.array([50, 100])),
         ({"method": "fir"}, [50, 100]),
         ({"method": "iir"}, [50]),
+        (None, [-50]),
     ],
 )
 def test_notch_width_does_not_depend_on_mne(montage, filter_kwargs, line_freqs):
