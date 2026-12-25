@@ -431,10 +431,10 @@ def _band_noise(raw, freq):
 
 def test_bad_by_PSD_threshold():
     """A gain shifts the log spectrum by a constant, so the z-scores are known."""
-    gains_db = np.r_[np.linspace(-1, 1, 17), 1.95, 3.2, -3.2]
+    gains_db = np.r_[np.linspace(-1, 1, 17), 2.78, 2.97, -3.2]
     deviations = gains_db - np.median(gains_db)
     expected = deviations / (1.4826 * np.median(np.abs(deviations)))
-    assert 2 < expected[17] < 3 < expected[18] < 5
+    assert 2.9 < expected[17] < 3 < expected[18] < 3.2
 
     nd = NoisyChannels(_make_scaled_raw(gains_db), do_detrend=False)
     nd.find_bad_by_PSD()
