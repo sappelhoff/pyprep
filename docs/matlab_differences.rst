@@ -116,14 +116,16 @@ version 1.13.2, MNE rewrote its ``spectrum_fit`` method
   ±1/400 of the given line frequency (e.g., 49.875 to 50.125 Hz).
 - The rewritten method searches that range for the strongest line, separately for
   each channel and window of 10 s, estimates its exact frequency, and subtracts
-  one sinusoid. This is more accurate, above all if the line noise is not exactly
-  at the given frequency, but it takes several times as long.
+  one sinusoid. This is more accurate for steady line noise, above all if it is
+  not exactly at the given frequency. It is less accurate if the amplitude or the
+  frequency of the line noise changes within a window. It takes several times as
+  long.
 
 This affects :class:`~pyprep.PrepPipeline` with the default ``filter_kwargs`` or
 with ``method="spectrum_fit"``, also if ``matlab_strict=True``. It does not affect
 other filter methods, nor :class:`~pyprep.NoisyChannels` and
 :class:`~pyprep.Reference` used on their own. In 15 recordings of the EEGBCI
-dataset, the line-noise step returned signals that differed by 0.5% to 3% (RMS,
+dataset, the line-noise step returned signals that differed by 0.5% to 3.3% (RMS,
 median channel), and by 8% to 23% in the four recordings with the strongest line
 noise. In four recordings, one or two more channels were interpolated. Use the
 same MNE version for all recordings of a study, and report it.

@@ -328,6 +328,17 @@ def test_notch_width_does_not_depend_on_mne(montage, filter_kwargs, line_freqs):
     )
 
 
+def test_notch_width_in_segments_between_bad_annotations(montage):
+    """Each segment is filtered with the same width as a whole recording."""
+    prep = _pipeline_with_sinusoids(montage, [50, 100], reject_by_annotation="omit")
+    prep.raw_eeg.set_annotations(mne.Annotations([8], [2], "BAD_break"))
+    with mock.patch("mne.filter.notch_filter", wraps=mne.filter.notch_filter) as notch:
+        prep.remove_line_noise()
+    assert notch.call_count == 2
+    for call in notch.call_args_list:
+        np.testing.assert_array_equal(call.kwargs["notch_widths"], [0.25, 0.5])
+
+
 def test_notch_widths_of_the_user_are_used(montage):
     """A wide notch in filter_kwargs also removes a signal next to the line."""
     inner = slice(5 * 250, -5 * 250)
