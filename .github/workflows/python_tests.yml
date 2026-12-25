@@ -88,7 +88,7 @@ jobs:
     - uses: actions/cache@v6
       with:
         path: ${{ env.pythonLocation }}
-        key: v-0-${{ env.pythonLocation }}-${{ hashFiles('pyproject.toml') }}
+        key: v-0-${{ matrix.mne-version }}-${{ env.pythonLocation }}-${{ hashFiles('pyproject.toml') }}
 
     - name: Install dependencies
       run: |
