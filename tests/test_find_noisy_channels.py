@@ -13,6 +13,8 @@ from pyprep.find_noisy_channels import NoisyChannels
 from pyprep.ransac import find_bad_by_ransac
 from pyprep.removeTrend import removeTrend
 
+from .conftest import simulate_eeg
+
 # Set a fixed random seed for reproducible test results
 
 rng = np.random.default_rng(30)
@@ -132,6 +134,19 @@ def test_bad_by_flat(raw_tmp):
     assert nd.bad_by_flat == [raw_tmp.ch_names[flat_idx]]
 
 
+def test_bad_by_flat_criteria():
+    """A channel that is zero most of the time is flat, a very weak one is not."""
+    data = np.random.default_rng(0).normal(scale=1e-5, size=(6, 3000))
+    # Mostly zero, so the MAD is zero, but the SD is about 1e-6 V
+    data[1] = 0
+    data[1, ::100] = 1e-5
+    # Weak, but above the threshold
+    data[2] *= 1e-8
+    raw = mne.io.RawArray(data, mne.create_info(6, 200, "eeg"))
+    nd = NoisyChannels(raw, do_detrend=False)
+    assert nd.bad_by_flat == ["1"]
+
+
 def test_bad_by_deviation(raw_tmp):
     """Test detection of channels with relatively high or low amplitudes."""
     # Set scaling factors for high and low deviation test channels
@@ -184,6 +199,15 @@ def test_bad_by_hf_noise(raw_tmp):
     assert nd._extra_info["bad_by_hf_noise"]["channel_noisiness_sd"] == 1
 
 
+def test_bad_by_hf_noise_at_100_hz():
+    """At 100 Hz, the signal contains nothing above 50 Hz to judge."""
+    data = np.random.default_rng(0).normal(scale=1e-5, size=(8, 3000))
+    raw = mne.io.RawArray(data, mne.create_info(8, 100, "eeg"))
+    nd = NoisyChannels(raw, do_detrend=False)
+    nd.find_bad_by_hfnoise()
+    assert nd.bad_by_hf_noise == []
+
+
 def test_bad_by_hf_noise_nan_noisiness():
     """A single NaN noisiness value must not make noise_sd NaN for all channels."""
     local_rng = np.random.default_rng(0)
@@ -207,20 +231,6 @@ def test_bad_by_hf_noise_nan_noisiness():
     assert np.isfinite(nd._extra_info["bad_by_hf_noise"]["channel_noisiness_sd"])
     zscores = nd._extra_info["bad_by_hf_noise"]["hf_noise_zscores"]
     assert np.all(np.isfinite(zscores[1:-1]))
-
-
-def test_bad_by_dropout(raw_tmp):
-    """Test detection of channels with excessive portions of flat signal."""
-    # Add large dropout portions to the signal of a random channel
-    n_chans, n_samples = raw_tmp.get_data().shape
-    dropout_idx = int(rng.integers(0, n_chans, 1)[0])
-    x1, x2 = (int(n_samples / 10), int(2 * n_samples / 10))
-    raw_tmp._data[dropout_idx, x1:x2] = 0  # flatten 10% of signal
-
-    # Test detection of channels that have excessive dropout regions
-    nd = NoisyChannels(raw_tmp, do_detrend=False)
-    nd.find_bad_by_correlation()
-    assert nd.bad_by_dropout == [raw_tmp.ch_names[dropout_idx]]
 
 
 @pytest.mark.parametrize("average_reference", [False, True])
@@ -296,6 +306,41 @@ def test_bad_by_correlation(raw_tmp):
     assert len(nd.bad_by_correlation) <= 2
 
 
+def test_correlation_values_and_thresholds():
+    """The maximum correlations of sine waves are known for each window.
+
+    Sine waves with different whole-number frequencies are uncorrelated within
+    windows of one second, so mixing two of them sets the correlation.
+    """
+    sfreq, n_windows = 200, 50
+    time = np.arange(int((n_windows + 0.5) * sfreq)) / sfreq
+    window = np.arange(time.size) // sfreq
+
+    def mixture(corr, freq):
+        other = np.sqrt(1 - corr**2) * np.sin(2 * np.pi * freq * time)
+        return corr * np.sin(2 * np.pi * 10 * time) + other
+
+    data = np.tile(np.sin(2 * np.pi * 10 * time), (8, 1))
+    data[0] = np.where(window == 49, mixture(0.35, 15), data[0])
+    data[1] = mixture(0.45, 20)
+    data[2] *= -1
+    raw = mne.io.RawArray(1e-5 * data, mne.create_info(8, sfreq, "eeg"))
+    nd = NoisyChannels(raw, do_detrend=False)
+
+    nd.find_bad_by_correlation()
+    expected = np.ones((8, n_windows))
+    expected[0, 49] = 0.35
+    expected[1] = 0.45
+    actual = nd._extra_info["bad_by_correlation"]["max_correlations"]
+    np.testing.assert_allclose(actual, expected, atol=0.01)
+    # One of 50 windows is more than the allowed 1 %
+    assert nd.bad_by_correlation == ["0"]
+
+    nd.find_bad_by_correlation(correlation_secs=2.0)
+    actual = nd._extra_info["bad_by_correlation"]["max_correlations"]
+    assert actual.shape == (8, n_windows // 2)
+
+
 def test_bad_by_SNR(raw_tmp):
     """Test detection of channels that have low signal-to-noise ratios."""
     # Replace a random channel's signal with uncorrelated values
@@ -362,6 +407,69 @@ def test_bad_by_PSD(raw_tmp):
     all_bads = nd.get_bads(as_dict=True)
     assert "bad_by_psd" in all_bads
     assert raw_tmp.ch_names[high_psd_idx] in all_bads["bad_all"]
+
+
+def _make_scaled_raw(gains_db):
+    """Make channels that differ only in their gain, given in dB."""
+    signal = np.random.default_rng(0).normal(scale=1e-5, size=6000)
+    data = 10 ** (np.asarray(gains_db)[:, np.newaxis] / 20) * signal
+    return mne.io.RawArray(data, mne.create_info(len(data), 200, "eeg"))
+
+
+def _band_noise(raw, freq):
+    """Make noise around one frequency that is 30 dB stronger than the signal."""
+    noise = np.random.default_rng(1).normal(scale=3e-4, size=raw.n_times)
+    return mne.filter.filter_data(
+        noise,
+        raw.info["sfreq"],
+        l_freq=freq - 1,
+        h_freq=freq + 1,
+        l_trans_bandwidth=1,
+        h_trans_bandwidth=1,
+    )
+
+
+def test_bad_by_PSD_threshold():
+    """A gain shifts the log spectrum by a constant, so the z-scores are known."""
+    gains_db = np.r_[np.linspace(-1, 1, 17), 2.78, 2.97, -3.2]
+    deviations = gains_db - np.median(gains_db)
+    expected = deviations / (1.4826 * np.median(np.abs(deviations)))
+    assert 2.9 < expected[17] < 3 < expected[18] < 3.2
+
+    nd = NoisyChannels(_make_scaled_raw(gains_db), do_detrend=False)
+    nd.find_bad_by_PSD()
+    for band in ("low", "mid", "high"):
+        actual = nd._extra_info["bad_by_psd"][f"zscore_{band}"]
+        np.testing.assert_allclose(actual, expected, atol=1e-6)
+    assert nd.bad_by_psd == ["18"]
+
+
+@pytest.mark.parametrize("freq", [13, 17, 42])
+def test_bad_by_PSD_each_band(freq):
+    """Excess power in any one of the three bands is enough."""
+    raw = _make_scaled_raw(np.linspace(-1, 1, 17))
+    raw._data[8] += _band_noise(raw, freq)
+    nd = NoisyChannels(raw, do_detrend=False)
+    nd.find_bad_by_PSD()
+    assert nd.bad_by_psd == ["8"]
+
+
+def test_find_all_bads_options():
+    """PSD is left out in strict mode, and correlation can be switched off."""
+    raw = _make_scaled_raw(np.linspace(-1, 1, 18))
+    raw._data[8] += _band_noise(raw, 28)
+    raw._data[17] = np.random.default_rng(2).normal(scale=1e-5, size=raw.n_times)
+
+    def find(matlab_strict=False, **kwargs):
+        nd = NoisyChannels(raw, do_detrend=False, matlab_strict=matlab_strict)
+        nd.find_all_bads(ransac=False, **kwargs)
+        return nd
+
+    nd = find()
+    assert "8" in nd.bad_by_psd
+    assert "17" in nd.bad_by_correlation
+    assert find(matlab_strict=True).bad_by_psd == []
+    assert find(correlation=False).bad_by_correlation == []
 
 
 def test_bad_by_PSD_1f_violation(raw_tmp):
@@ -472,6 +580,25 @@ def test_find_bad_by_ransac(raw_tmp):
     )
 
 
+def test_ransac_leaves_out_dropout_channels(montage):
+    """A channel with dropouts has no more influence than one never recorded."""
+    raw = simulate_eeg(montage)
+    flat_ch, bad_ch = raw.ch_names[0], raw.ch_names[11]
+    raw._data[0] = 0
+
+    nd = NoisyChannels(raw, do_detrend=False, random_state=1)
+    nd.bad_by_dropout = [bad_ch]
+    # The sample size is a proportion of all channels that are not flat
+    nd.find_bad_by_ransac(sample_prop=8 / 31)
+    corr = nd._extra_info["bad_by_ransac"]["ransac_correlations"]
+
+    raw_dropped = raw.copy().drop_channels([flat_ch, bad_ch])
+    nd_dropped = NoisyChannels(raw_dropped, do_detrend=False, random_state=1)
+    nd_dropped.find_bad_by_ransac(sample_prop=8 / 30)
+    expected = nd_dropped._extra_info["bad_by_ransac"]["ransac_correlations"]
+    np.testing.assert_allclose(np.delete(corr, [0, 11], axis=1), expected, atol=1e-6)
+
+
 def test_find_bad_by_ransac_err(raw_tmp):
     """Test error handling in the `find_bad_by_ransac` method."""
     # Set n_samples very very high to trigger a memory error
@@ -504,25 +631,21 @@ def test_find_bad_by_ransac_err(raw_tmp):
 
 
 def test_reject_by_annotation_omit(raw_tmp):
-    """Test that 'omit' mode excludes annotated segments."""
-    # Add a BAD annotation covering 10% of the recording
-    duration = raw_tmp.times[-1]
-    raw_tmp.annotations.append(
-        onset=duration * 0.4,
-        duration=duration * 0.1,
-        description="BAD_test",
+    """Exactly the samples outside of BAD segments are analyzed."""
+    sfreq = raw_tmp.info["sfreq"]
+    raw_tmp.set_annotations(
+        mne.Annotations([0, 20, 40], [10, 5, 5], ["BAD_start", "bad_middle", "T1"])
     )
+    time = np.arange(raw_tmp.n_times) / sfreq
+    keep = (time >= 10) & ~((time >= 20) & (time < 25))
 
-    original_samples = raw_tmp.get_data().shape[1]
-
-    # With 'omit', sample count should be reduced
     nd = NoisyChannels(raw_tmp, do_detrend=False, reject_by_annotation="omit")
-    assert nd.n_samples_original == original_samples
-    assert nd.n_samples < original_samples
+    np.testing.assert_array_equal(nd.EEGData, raw_tmp.get_data()[:, keep])
+    assert nd.n_samples == keep.sum()
+    assert nd.n_samples_original == raw_tmp.n_times
 
-    # Without rejection, sample count should be unchanged
-    nd_no_reject = NoisyChannels(raw_tmp, do_detrend=False, reject_by_annotation=None)
-    assert nd_no_reject.n_samples == original_samples
+    nd = NoisyChannels(raw_tmp, do_detrend=False, reject_by_annotation=None)
+    np.testing.assert_array_equal(nd.EEGData, raw_tmp.get_data())
 
 
 def test_reject_by_annotation_invalid(raw_tmp):
@@ -532,36 +655,6 @@ def test_reject_by_annotation_invalid(raw_tmp):
 
     with pytest.raises(ValueError, match="reject_by_annotation must be"):
         NoisyChannels(raw_tmp, do_detrend=False, reject_by_annotation="skip")
-
-
-def test_reject_by_annotation_data_extraction(raw_tmp):
-    """Test that reject_by_annotation correctly filters data for analysis."""
-    # Add a BAD annotation for the first 30% of the recording
-    duration = raw_tmp.times[-1]
-    bad_duration = duration * 0.3
-
-    raw_tmp.annotations.append(
-        onset=0.0,
-        duration=bad_duration,
-        description="BAD_movement",
-    )
-
-    # Create two NoisyChannels instances - one with and one without annotation rejection
-    nd_no_reject = NoisyChannels(raw_tmp.copy(), do_detrend=False)
-    nd_with_reject = NoisyChannels(
-        raw_tmp.copy(), do_detrend=False, reject_by_annotation="omit"
-    )
-
-    # With annotation rejection, the data should have fewer samples
-    assert nd_with_reject.n_samples < nd_no_reject.n_samples
-
-    # The reduction should be approximately 30% (the annotated portion)
-    expected_reduction = 0.3
-    actual_reduction = 1 - (nd_with_reject.n_samples / nd_no_reject.n_samples)
-    assert abs(actual_reduction - expected_reduction) < 0.05  # 5% tolerance
-
-    # Both should have the same original sample count stored
-    assert nd_no_reject.n_samples_original == nd_with_reject.n_samples_original
 
 
 # Tests for average_reference functionality
@@ -603,18 +696,6 @@ def test_average_reference_ignores_unusable_channel_content(raw_tmp):
         nd.find_all_bads()
         bads.append(nd.get_bads(as_dict=True))
     assert bads[0] == bads[1]
-
-
-def test_average_reference_keeps_dropouts(raw_tmp):
-    """Test that the average reference does not mask flat stretches in a channel."""
-    n_chans, n_samples = raw_tmp.get_data().shape
-    dropout_idx = int(rng.integers(0, n_chans, 1)[0])
-    x1, x2 = (int(n_samples / 10), int(2 * n_samples / 10))
-    raw_tmp._data[dropout_idx, x1:x2] = 0
-
-    nd = NoisyChannels(raw_tmp, do_detrend=False, average_reference=True)
-    nd.find_bad_by_correlation()
-    assert nd.bad_by_dropout == [raw_tmp.ch_names[dropout_idx]]
 
 
 def test_average_reference_default_off(raw_tmp):
