@@ -30,6 +30,7 @@ Changelog
 - :class:`~pyprep.NoisyChannels` now uses MNE for low-pass filtering in default mode. This changes results at all sampling rates above 100 Hz and allows rates such as 8 kHz. Dropouts are checked before low-pass filtering. MATLAB-strict mode retains the original filter and reports when its frequency grid cannot resolve the transition. Fixed a crash when fewer than two usable channels remain in a correlation window, by `Daria Agafonova`_ (:gh:`220`)
 - With ``do_detrend=True`` and ``reject_by_annotation="omit"``, :class:`~pyprep.NoisyChannels` now high-pass filters each segment between BAD annotations separately. NaNs inside BAD segments (e.g., ``BAD_NAN`` from :func:`mne.preprocessing.annotate_nan`) no longer spread over the whole channel and flag every channel as bad-by-NaN, and artifacts inside BAD segments no longer leak into the retained data. This changes results for all recordings with BAD annotations, by `Benedikt Ehinger`_ (:gh:`222`)
 - Raise the minimum versions of NumPy (2.1.0) and SciPy (1.14.0) to those that MNE-Python 1.13 already requires, and of psutil to 5.9.5, and test the lowest supported versions in continuous integration, by `Stefan Appelhoff`_ (:gh:`232`)
+- :class:`~pyprep.PrepPipeline` now sets the width of the notch filter for line noise itself (``notch_widths``, the line frequency divided by 200), unless ``filter_kwargs`` contains it. This is MNE's default today, so results do not change. They also stay the same when MNE doubles its default in version 1.15, and the warning about this in the next version of MNE does not appear, by `Stefan Appelhoff`_
 
 Bug
 ~~~
@@ -42,6 +43,7 @@ Doc
 ~~~
 - Corrected the description of detrending in :ref:`matlab-diffs`: neither EEGLAB's nor MNE's filter shifts the phase of the signal. Also documented the differences in line-noise removal, by `Stefan Appelhoff`_ (:gh:`231`)
 - :class:`~pyprep.PrepPipeline` no longer changes the ``prep_params`` dict it is given. Previously, ``"eeg"`` in ``ref_chs`` and ``reref_chs`` was replaced by the channel names of the recording, so that reusing the dict for a recording with other channels referenced to the channels of the first one, by `Huihao Jing`_ (:gh:`238`)
+- Documented that the results of :class:`~pyprep.PrepPipeline` depend on the installed version of MNE, which rewrote the method that PyPREP uses by default for line-noise removal (``spectrum_fit``) after version 1.13.2 (see :ref:`matlab-diffs`), by `Stefan Appelhoff`_
 
 .. _changes_0_10_0:
 

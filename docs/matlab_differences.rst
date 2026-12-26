@@ -104,6 +104,40 @@ detection, and robust referencing match MATLAB PREP when they are given the same
 input data.
 
 
+Dependence on the MNE version
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Because MNE does the filtering, the results of :class:`~pyprep.PrepPipeline` can
+change when MNE is updated, even if PyPREP stays the same. After releasing
+version 1.13.2, MNE rewrote its ``spectrum_fit`` method
+(`mne-python#14310 <https://github.com/mne-tools/mne-python/pull/14310>`_):
+
+- Up to version 1.13.2, a sinusoid is subtracted at the frequency bin closest to
+  the given line frequency, and at all other bins within ±1/400 of that frequency
+  (e.g., 49.875 to 50.125 Hz).
+- The rewritten method searches that range for the clearest sinusoid, separately
+  for each channel and window (10 s by default), estimates its frequency more
+  finely than the bins, and subtracts it. This is more accurate for steady line noise, above all if it is
+  not exactly at the given frequency. It is less accurate if the amplitude or the
+  frequency of the line noise changes within a window. It takes several times as
+  long.
+
+This affects :class:`~pyprep.PrepPipeline` with the default ``filter_kwargs`` or
+with ``method="spectrum_fit"``, also if ``matlab_strict=True``. It does not affect
+other filter methods, nor :class:`~pyprep.NoisyChannels` and
+:class:`~pyprep.Reference` used on their own. We compared both versions in 15
+recordings of the EEGBCI dataset. The line-noise step returned signals that
+differed by 8% to 23% (RMS, median channel) in the four recordings with the
+strongest line noise, and by 0.5% to 3.3% in the other 11. With the rewritten
+method, one or two more channels were interpolated in four of the 15 recordings.
+Use the same MNE version for all recordings of a study, and report it.
+
+The width of the filter (``notch_widths``) does not depend on the MNE version.
+PyPREP sets it to the line frequency divided by 200, which is MNE's default up to
+version 1.14. MNE will double its default in version 1.15. To use another width,
+include ``notch_widths`` in the ``filter_kwargs`` of :class:`~pyprep.PrepPipeline`.
+
+
 Differences in RANSAC
 ---------------------
 
@@ -359,15 +393,13 @@ spread into the retained data. BAD segments keep their line noise in the output.
 .. note::
 
    With MNE-Python 1.13, line noise can remain in clean segments, because
-   ``method="spectrum_fit"`` of :func:`mne.filter.notch_filter` subtracts a
-   sinusoid at the frequency bin closest to the line frequency, and for most
-   segment lengths no bin falls exactly on it. In simulated segments of 2 to 30 s
-   with line noise at 50 Hz, 1 to 65% of its amplitude remained, depending on the
-   length of the segment. A
-   `change in MNE-Python <https://github.com/mne-tools/mne-python/pull/14310>`_
-   that is not released yet reduces this to 1 to 2%. Clean segments too short for
-   the filter (less than 0.5 s by default) keep their line noise, and PyPREP emits
-   a warning.
+   ``method="spectrum_fit"`` of :func:`mne.filter.notch_filter` subtracts
+   sinusoids at frequency bins, and for most segment lengths no bin falls exactly
+   on the line frequency. In simulated segments of 2 to 30 s with line noise at
+   50 Hz, 1 to 65% of its amplitude remained, depending on the length of the
+   segment. The rewritten method described above reduces this to 1 to 2%. Clean
+   segments too short for the filter (less than 0.5 s by default) keep their line
+   noise, and PyPREP emits a warning.
 
 .. note::
 

@@ -262,6 +262,107 @@ def test_prep_pipeline_keeps_prep_params(montage):
     assert prep.prep_params["reref_chs"] == ch_names
 
 
+@pytest.mark.parametrize("mains_freq, max_error", [(50.0, 0.35e-6), (50.02, 1e-6)])
+def test_line_noise_removal_recovers_signal(montage, mains_freq, max_error):
+    """Mains noise and its harmonic are removed, and the signal next to them stays.
+
+    The nominal frequencies are given. MNE versions differ in how well they
+    follow mains that are off by 0.02 Hz, which the larger tolerance allows for.
+    """
+    sfreq = 250
+    times = np.arange(60 * sfreq) / sfreq
+    rng = np.random.default_rng(0)
+    signal = 2e-6 * rng.standard_normal((2, len(times)))
+    for freq in (48, 52, 98, 102):
+        signal += 5e-6 * np.sin(2 * np.pi * freq * times + rng.uniform(0, 2 * np.pi))
+    line_noise = 1e-5 * np.sin(2 * np.pi * mains_freq * times + 1)
+    line_noise += 3e-6 * np.sin(2 * np.pi * 2 * mains_freq * times + 2)
+    raw = mne.io.RawArray(
+        signal + [line_noise, np.zeros_like(line_noise)],
+        mne.create_info(["Cz", "Pz"], sfreq, "eeg"),
+    )
+    prep_params = {"ref_chs": "eeg", "reref_chs": "eeg", "line_freqs": [50, 100]}
+
+    prep = PrepPipeline(raw, prep_params, montage)
+    prep.remove_line_noise()
+
+    inner = slice(10 * sfreq, -10 * sfreq)
+    error = (prep.raw_eeg.get_data() - signal)[:, inner]
+    error_noisy, error_clean = np.std(error, axis=1)
+    assert error_noisy < max_error
+    assert error_clean < 0.35e-6
+
+    for harmonic, max_left in ((1, 0.5e-6), (2, 0.3e-6)):
+        wave = np.exp(-2j * np.pi * harmonic * mains_freq * times[inner])
+        assert 2 * np.abs(np.mean(error[0] * wave)) < max_left
+
+
+def _pipeline_with_sinusoids(montage, freqs, **kwargs):
+    """Return a pipeline for one channel, sampled at 250 Hz, with these sinusoids."""
+    sfreq = 250
+    times = np.arange(20 * sfreq) / sfreq
+    data = 1e-5 * sum(np.sin(2 * np.pi * freq * times) for freq in freqs)
+    raw = mne.io.RawArray(data[np.newaxis], mne.create_info(["Cz"], sfreq, "eeg"))
+    prep_params = {"ref_chs": "eeg", "reref_chs": "eeg", "line_freqs": freqs}
+    return PrepPipeline(raw, prep_params, montage, **kwargs)
+
+
+@pytest.mark.parametrize(
+    "filter_kwargs, line_freqs",
+    [
+        (None, [50, 100]),
+        ({"method": "spectrum_fit"}, np.array([50, 100])),
+        ({"method": "fir"}, [50, 100]),
+        ({"method": "iir"}, [50]),
+        (None, [-50]),
+    ],
+)
+def test_notch_width_does_not_depend_on_mne(montage, filter_kwargs, line_freqs):
+    """The width is passed to MNE, whose default differs between versions."""
+    prep = _pipeline_with_sinusoids(montage, line_freqs, filter_kwargs=filter_kwargs)
+    with mock.patch("mne.filter.notch_filter", wraps=mne.filter.notch_filter) as notch:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", FutureWarning)
+            prep.remove_line_noise()
+    np.testing.assert_array_equal(
+        notch.call_args.kwargs["notch_widths"], [0.25, 0.5][: len(line_freqs)]
+    )
+
+
+def test_notch_width_in_segments_between_bad_annotations(montage):
+    """Each segment is filtered with the same width as a whole recording."""
+    prep = _pipeline_with_sinusoids(montage, [50, 100], reject_by_annotation="omit")
+    prep.raw_eeg.set_annotations(mne.Annotations([8], [2], "BAD_break"))
+    with mock.patch("mne.filter.notch_filter", wraps=mne.filter.notch_filter) as notch:
+        prep.remove_line_noise()
+    assert notch.call_count == 2
+    for call in notch.call_args_list:
+        np.testing.assert_array_equal(call.kwargs["notch_widths"], [0.25, 0.5])
+
+
+def test_notch_widths_of_the_user_are_used(montage):
+    """A wide notch in filter_kwargs also removes a signal next to the line."""
+    inner = slice(5 * 250, -5 * 250)
+    amplitudes = []
+    for widths in ({}, {"notch_widths": 10}):
+        filter_kwargs = {"method": "fir", **widths}
+        prep = _pipeline_with_sinusoids(montage, [47], filter_kwargs=filter_kwargs)
+        prep.remove_line_noise([50])
+        amplitudes.append(np.abs(prep.raw_eeg.get_data()[0, inner]).max())
+        assert filter_kwargs == {"method": "fir", **widths}
+    assert amplitudes[0] > 0.95e-5
+    assert amplitudes[1] < 0.05e-5
+
+
+def test_automatic_line_noise_search_needs_no_notch_width(montage):
+    """Without given frequencies, MNE finds the line itself."""
+    prep = _pipeline_with_sinusoids(montage, [50])
+    prep.prep_params["line_freqs"] = None
+    prep.remove_line_noise()
+    inner = slice(5 * 250, -5 * 250)
+    assert np.abs(prep.raw_eeg.get_data()[0, inner]).max() < 0.05e-5
+
+
 @pytest.mark.usefixtures("raw", "montage")
 def test_prep_pipeline_stages_match_fit(raw, montage):
     """Running the stages manually should be identical to calling fit()."""
