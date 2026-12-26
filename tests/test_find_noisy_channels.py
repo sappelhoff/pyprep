@@ -391,22 +391,24 @@ def test_bad_by_PSD_1f_violation(raw_tmp):
         assert extra["bad_by_1f_violation"][usable_pos]
 
 
-def test_bad_by_PSD_1f_violation_small():
-    """Test that a few dB more power in the high band is a 1/f violation."""
-    sfreq = 200
-    noise = np.random.default_rng(1).normal(scale=1e-5, size=6000)
-    low = mne.filter.filter_data(noise, sfreq, None, 15)
+@pytest.mark.parametrize("sfreq", [160, 2500])
+@pytest.mark.parametrize("fmax", [40.0, 45.0])
+def test_bad_by_PSD_1f_violation_margin(sfreq, fmax):
+    """The high band must be more than 8 dB above the low band."""
+    noise = np.random.default_rng(1).normal(scale=1e-5, size=30 * sfreq)
     high = mne.filter.filter_data(noise, sfreq, 30, None)
-    # The amplitude ratio changes the difference between the bands by 6 dB
-    data = np.array([noise + low, noise + high])
-    raw = mne.io.RawArray(data, mne.create_info(2, sfreq, "eeg"))
+    # Scaling the high band by 10 ** (dB / 20) raises its log power by that many dB
+    expected_db = np.array([0, 5, 11])
+    gains = 10 ** (expected_db / 20) - 1
+    data = noise + gains[:, np.newaxis] * high
+    raw = mne.io.RawArray(data, mne.create_info(len(data), sfreq, "eeg"))
 
     nd = NoisyChannels(raw, do_detrend=False)
-    nd.find_bad_by_PSD()
+    nd.find_bad_by_PSD(fmax=fmax)
     extra = nd._extra_info["bad_by_psd"]
     diff_db = extra["band_power_high"] - extra["band_power_low"]
-    np.testing.assert_allclose(diff_db, [-6, 6], atol=1)
-    assert nd.bad_by_psd == ["1"]
+    np.testing.assert_allclose(diff_db - diff_db[0], expected_db, atol=0.5)
+    np.testing.assert_array_equal(extra["bad_by_1f_violation"], [False, False, True])
 
 
 def test_find_bad_by_ransac(raw_tmp):

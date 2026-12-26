@@ -723,8 +723,9 @@ class NoisyChannels:
 
         1. Its power in any frequency band (low: 1-15 Hz, mid: 15-30 Hz,
            high: 30-45 Hz) is abnormally HIGH compared to other channels, OR
-        2. Its high-frequency band has more power than its low-frequency band
-           (violating the typical 1/f spectral profile of EEG).
+        2. The mean log power in its high-frequency band is more than 8 dB above
+           that in its low-frequency band (violating the typical 1/f spectral
+           profile of EEG).
 
         Note: Only excess power (positive z-scores) is flagged, as abnormally
         low power could reflect normal topographic variation.
@@ -752,6 +753,7 @@ class NoisyChannels:
         BAND_LOW = (fmin, 15.0)  # ~ delta, theta, alpha
         BAND_MID = (15.0, 30.0)  # ~ beta
         BAND_HIGH = (30.0, fmax)  # ~ gamma
+        ONE_F_MARGIN_DB = 8.0
 
         if self.EEGFiltered is None:
             self.EEGFiltered = self._get_filtered_data()
@@ -804,9 +806,10 @@ class NoisyChannels:
             | (zscore_high > zscore_threshold)
         )
 
-        # Criterion 2: 1/f violation (high freq band has more power than low freq band)
-        # This is unusual for normal EEG and suggests muscle artifact or bad contact
-        bad_by_1f_violation = band_power_high > band_power_low
+        # Criterion 2: 1/f violation (high freq band is more than 8 dB above low freq
+        # band). This is unusual for normal EEG and suggests muscle artifact or bad
+        # contact. Smaller differences are common after average referencing.
+        bad_by_1f_violation = band_power_high - band_power_low > ONE_F_MARGIN_DB
 
         # Criterion 3: Abnormal band ratios compared to other channels
         # Use small epsilon to avoid division by zero
