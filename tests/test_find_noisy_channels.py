@@ -391,6 +391,26 @@ def test_bad_by_PSD_1f_violation(raw_tmp):
         assert extra["bad_by_1f_violation"][usable_pos]
 
 
+@pytest.mark.parametrize("sfreq", [160, 2500])
+@pytest.mark.parametrize("fmax", [40.0, 45.0])
+def test_bad_by_PSD_1f_violation_margin(sfreq, fmax):
+    """The high band must be more than 8 dB above the low band."""
+    noise = np.random.default_rng(1).normal(scale=1e-5, size=30 * sfreq)
+    high = mne.filter.filter_data(noise, sfreq, 30, None)
+    # Scaling the high band by 10 ** (dB / 20) raises its log power by that many dB
+    expected_db = np.array([0, 5, 11])
+    gains = 10 ** (expected_db / 20) - 1
+    data = noise + gains[:, np.newaxis] * high
+    raw = mne.io.RawArray(data, mne.create_info(len(data), sfreq, "eeg"))
+
+    nd = NoisyChannels(raw, do_detrend=False)
+    nd.find_bad_by_PSD(fmax=fmax)
+    extra = nd._extra_info["bad_by_psd"]
+    diff_db = extra["band_power_high"] - extra["band_power_low"]
+    np.testing.assert_allclose(diff_db - diff_db[0], expected_db, atol=0.5)
+    np.testing.assert_array_equal(extra["bad_by_1f_violation"], [False, False, True])
+
+
 def test_find_bad_by_ransac(raw_tmp):
     """Test the RANSAC component of NoisyChannels."""
     # Set a consistent random seed for all RANSAC runs
