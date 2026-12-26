@@ -777,10 +777,11 @@ class NoisyChannels:
         idx_mid = (freqs >= BAND_MID[0]) & (freqs < BAND_MID[1])
         idx_high = (freqs >= BAND_HIGH[0]) & (freqs <= BAND_HIGH[1])
 
-        # Compute band power (sum of log PSD within each band) for each channel
-        band_power_low = np.sum(log_psd[:, idx_low], axis=1)
-        band_power_mid = np.sum(log_psd[:, idx_mid], axis=1)
-        band_power_high = np.sum(log_psd[:, idx_high], axis=1)
+        # Compute band power (mean of log PSD within each band) for each channel.
+        # The bands differ in their number of frequencies, so sums are not comparable
+        band_power_low = np.mean(log_psd[:, idx_low], axis=1)
+        band_power_mid = np.mean(log_psd[:, idx_mid], axis=1)
+        band_power_high = np.mean(log_psd[:, idx_high], axis=1)
 
         def robust_zscore(values):
             """Compute robust z-scores using MAD."""

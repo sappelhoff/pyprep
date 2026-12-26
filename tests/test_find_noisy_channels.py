@@ -391,6 +391,24 @@ def test_bad_by_PSD_1f_violation(raw_tmp):
         assert extra["bad_by_1f_violation"][usable_pos]
 
 
+def test_bad_by_PSD_1f_violation_small():
+    """Test that a few dB more power in the high band is a 1/f violation."""
+    sfreq = 200
+    noise = np.random.default_rng(1).normal(scale=1e-5, size=6000)
+    low = mne.filter.filter_data(noise, sfreq, None, 15)
+    high = mne.filter.filter_data(noise, sfreq, 30, None)
+    # The amplitude ratio changes the difference between the bands by 6 dB
+    data = np.array([noise + low, noise + high])
+    raw = mne.io.RawArray(data, mne.create_info(2, sfreq, "eeg"))
+
+    nd = NoisyChannels(raw, do_detrend=False)
+    nd.find_bad_by_PSD()
+    extra = nd._extra_info["bad_by_psd"]
+    diff_db = extra["band_power_high"] - extra["band_power_low"]
+    np.testing.assert_allclose(diff_db, [-6, 6], atol=1)
+    assert nd.bad_by_psd == ["1"]
+
+
 def test_find_bad_by_ransac(raw_tmp):
     """Test the RANSAC component of NoisyChannels."""
     # Set a consistent random seed for all RANSAC runs
