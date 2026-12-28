@@ -89,3 +89,37 @@ def test_detrend_rejects_unusable_step_size():
     # A sample rate this low makes the step round down to zero samples.
     with pytest.raises(ValueError, match="at least 1 sample"):
         removeTrend.removeTrend(signal, detrendType="Local detrend", sample_rate=10)
+
+
+@pytest.mark.parametrize("matlab_strict", [False, True])
+def test_highpass_cutoff_and_channels(matlab_strict):
+    """Only the given channels are filtered, at the given cutoff."""
+    srate = 200
+    t = np.arange(30 * srate) / srate
+    slow, fast = np.sin(2 * np.pi * 3 * t), np.sin(2 * np.pi * 20 * t)
+    filtered = removeTrend.removeTrend(
+        np.tile(slow + fast, (3, 1)),
+        sample_rate=srate,
+        detrendCutoff=8,
+        detrendChannels=[0, 2],
+        matlab_strict=matlab_strict,
+    )
+    np.testing.assert_array_equal(filtered[1], slow + fast)
+    # Leave out the edges, where the filters have transients
+    inner = slice(5 * srate, -5 * srate)
+    for ch in (0, 2):
+        np.testing.assert_allclose(filtered[ch, inner], fast[inner], atol=0.01)
+
+
+def test_strict_highpass_treats_both_edges_alike():
+    """Filtering a reversed signal gives the reversed result.
+
+    This must hold because the filter is symmetric and the signal is continued at
+    both ends with its first and last value.
+    """
+    signal = np.random.default_rng(0).normal(size=3000) + np.linspace(0, 5, 3000)
+    forward, backward = (
+        removeTrend.removeTrend(x, sample_rate=100, matlab_strict=True)[0]
+        for x in (signal, signal[::-1])
+    )
+    np.testing.assert_allclose(backward[::-1], forward, rtol=0, atol=1e-10)
