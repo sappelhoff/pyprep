@@ -4,8 +4,10 @@
 # SPDX-License-Identifier: MIT
 
 import logging
+import warnings
 
 import numpy as np
+from mne.io.constants import FIFF
 from mne.utils import check_random_state
 
 from pyprep.find_noisy_channels import NoisyChannels
@@ -92,11 +94,20 @@ class Reference:
         self.raw = raw.copy()
         self.ch_names = self.raw.ch_names
         self.raw.pick("eeg", exclude=[])  # include previously marked bads
-        self.bads_manual = raw.info["bads"]
+        self.bads_manual = list(self.raw.info["bads"])
         self.ch_names_eeg = self.raw.ch_names
         self.EEG = self.raw.get_data()
         self.reference_channels = params["ref_chs"]
         self.rereferenced_channels = params["reref_chs"]
+        n_ref, n_eeg = len(self.reference_channels), len(self.ch_names_eeg)
+        if n_ref < n_eeg / 2:
+            warnings.warn(
+                f"`ref_chs` contains only {n_ref} of {n_eeg} EEG channels, which makes "
+                "robust referencing unreliable. Consider using all EEG channels, and "
+                "`raw.set_eeg_reference` on the output of PyPREP.",
+                UserWarning,
+                stacklevel=2,
+            )
         self.sfreq = self.raw.info["sfreq"]
         self.ransac_settings = {
             "ransac": ransac,
@@ -158,10 +169,19 @@ class Reference:
             self._channel_indices(self.rereferenced_channels),
         )
 
-        # Detect which channels are still bad following robust referencing
         self.raw._data = self.EEG
+        # An average projection of the old reference would prevent MNE from adding a
+        # new one, which inverse modeling needs
+        average = FIFF.FIFFV_PROJ_ITEM_EEG_AVREF
+        projs = [p for p in self.raw.info["projs"] if p["kind"] != average]
+        with self.raw.info._unlock():
+            self.raw.info["projs"] = projs
+            self.raw.info["custom_ref_applied"] = FIFF.FIFFV_MNE_CUSTOM_REF_ON
+
+        # Detect which channels are still bad following robust referencing
         noisy_detector = self._detect_bads(self.raw)
-        self.bad_before_interpolation = noisy_detector.get_bads(verbose=True)
+        bad_channels = noisy_detector.get_bads(verbose=True)
+        self.bad_before_interpolation = _union(bad_channels, self.unusable_channels)
         self.EEG_before_interpolation = self.EEG.copy()
         self.noisy_channels_before_interpolation = noisy_detector.get_bads(as_dict=True)
         self.noisy_channels_before_interpolation["bad_by_manual"] = self.bads_manual
@@ -169,8 +189,7 @@ class Reference:
         del noisy_detector  # holds several copies of the recording
 
         # Update bad channels in MNE raw object
-        bad_channels = _union(self.bad_before_interpolation, self.unusable_channels)
-        self.raw.info["bads"] = bad_channels
+        self.raw.info["bads"] = self.bad_before_interpolation
 
         # If enabled, interpolate all bad channels and detect any remaining bads
         if interpolate_bads:
@@ -200,17 +219,23 @@ class Reference:
 
         # Interpolate any channels flagged as bad following robust referencing
         bad_channels = self.raw.info["bads"]
-        self._interpolate(self.raw)
-
-        # Calculate and remove the new average reference following interpolation
-        reference_correct = self._mean_signal(self.raw, self.reference_channels)
-        self.EEG = self.remove_reference(
-            self.raw.get_data(),
-            reference_correct,
-            self._channel_indices(self.rereferenced_channels),
-        )
-        self.reference_signal_new = self.reference_signal + reference_correct
-        self.raw._data = self.EEG  # Update the MNE Raw object
+        self.reference_signal_new = self.reference_signal
+        if bad_channels:
+            # Channels that are not re-referenced must have the same reference as
+            # the others during this step. MATLAB PREP mixes the two references.
+            others = _set_diff(self.ch_names_eeg, self.rereferenced_channels)
+            others = [] if self.matlab_strict else self._channel_indices(others)
+            self.raw._data[others] -= self.reference_signal
+            self._interpolate(self.raw)
+            reference_correct = self._mean_signal(self.raw, self.reference_channels)
+            self.EEG = self.remove_reference(
+                self.raw.get_data(),
+                reference_correct,
+                self._channel_indices(self.rereferenced_channels),
+            )
+            self.EEG[others] += self.reference_signal
+            self.reference_signal_new = self.reference_signal + reference_correct
+            self.raw._data = self.EEG  # Update the MNE Raw object
 
         # Detect any remaining noisy channels following interpolation
         self.interpolated_channels = bad_channels
@@ -266,6 +291,7 @@ class Reference:
             noisy_detector.bad_by_SNR + self.bads_manual,
         )
         reference_channels = _set_diff(self.reference_channels, self.unusable_channels)
+        self._check_reference_channels(self.unusable_channels)
 
         # Initialize channels to permanently flag as bad during referencing
         noisy = {bad_type: [] for bad_type in self.noisy_channels_original}
@@ -290,6 +316,7 @@ class Reference:
         while True:
             # Detect all currently bad channels
             raw._data = signal_tmp
+            raw.info["bads"] = self.bads_manual
             noisy_new = self._detect_bads(raw, do_detrend=False).get_bads(as_dict=True)
 
             # Specify bad channel types to ignore when updating noisy channels
@@ -306,7 +333,7 @@ class Reference:
                 if bad_type not in ignore:
                     bad_chans.update(noisy[bad_type])
             noisy["bad_by_manual"] = self.bads_manual
-            noisy["bad_all"] = list(bad_chans) + self.bads_manual
+            noisy["bad_all"] = list(bad_chans)
             logger.info(f"Bad channels: {noisy}")
 
             converged = iterations > 1 and (not bad_chans or bad_chans == previous_bads)
@@ -316,16 +343,11 @@ class Reference:
                 break
             previous_bads = bad_chans
 
-            if raw.info["nchan"] - len(bad_chans) < 2:
-                raise ValueError(
-                    "RobustReference:TooManyBad "
-                    "Could not perform a robust reference -- not enough good channels"
-                )
+            self._check_reference_channels(bad_chans.union(self.unusable_channels))
 
-            if len(bad_chans) > 0:
-                raw._data = signal.copy()
-                raw.info["bads"] = list(bad_chans)
-                self._interpolate(raw)
+            raw._data = signal.copy()
+            raw.info["bads"] = list(bad_chans)
+            self._interpolate(raw)
 
             self.reference_signal = self._mean_signal(raw, reference_channels)
             signal_tmp = self.remove_reference(
@@ -335,6 +357,16 @@ class Reference:
             logger.info(f"Iterations: {iterations}")
 
         return self.noisy_channels, self.reference_signal
+
+    def _check_reference_channels(self, bads):
+        """Raise an error if fewer than two reference channels are good."""
+        good = _set_diff(self.reference_channels, bads)
+        if len(good) < 2:
+            raise ValueError(
+                "RobustReference:TooManyBad Fewer than two channels in `ref_chs` are "
+                f"good ({good}), bad channels are {sorted(bads)}. Consider using all "
+                "EEG channels, and `raw.set_eeg_reference` on the output of PyPREP."
+            )
 
     def _detect_bads(self, raw, do_detrend=True):
         """Run all detection methods on `raw` with the settings of this object."""

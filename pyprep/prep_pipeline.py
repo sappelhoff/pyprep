@@ -32,7 +32,9 @@ class PrepPipeline:
             - A list of channel names to be used for rereferencing.
               These channels will be used to construct the reference
               signal.
-              Can be a str 'eeg' to use all EEG channels.
+              Can be a str 'eeg' to use all EEG channels, which is recommended.
+              For another reference, such as the mastoids, also use 'eeg' here,
+              and call :meth:`mne.io.Raw.set_eeg_reference` on the output.
         - reref_chs : {list, np.ndarray, 'eeg'}
             - A list of channel names to define from which channels the
               reference signal will be subtracted.
@@ -118,7 +120,8 @@ class PrepPipeline:
     noisy_channels_after_interpolation : dict
         Detailed bad channels in each criteria just after interpolation.
     bad_before_interpolation : list
-        bad channels after robust reference but before interpolation
+        bad channels after robust reference but before interpolation, including
+        those that were flat or bad by SNR in the original recording
     EEG_before_interpolation : np.ndarray
         EEG data in uV before the interpolation
     reference_before_interpolation : np.ndarray
