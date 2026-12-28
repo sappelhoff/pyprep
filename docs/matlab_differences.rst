@@ -285,6 +285,18 @@ The choice of method also affects channels that are not interpolated, because
 interpolated channels contribute to the average reference.
 
 
+Second reference after interpolation
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+After interpolating the channels that are still bad once the robust reference
+has been removed, PREP averages the reference channels again and removes this
+average as well. Channels that are in ``ref_chs`` but not in ``reref_chs`` still
+contain the full reference signal at this point, so MATLAB PREP subtracts it
+twice, and interpolates channels from neighbors that have a different reference.
+PyPREP brings all channels to the same reference for this step, unless
+``matlab_strict=True``.
+
+
 PyPREP-Only Features
 --------------------
 

@@ -8,9 +8,11 @@ from unittest import mock
 import mne
 import numpy as np
 import pytest
+from mne.io.constants import FIFF
 
 from pyprep.reference import Reference
 from pyprep.removeTrend import removeTrend
+from pyprep.utils import _eeglab_interpolate_bads
 
 from .conftest import simulate_eeg
 
@@ -192,3 +194,225 @@ def test_ransac_off_does_not_warn(raw_clean, caplog):
     params = {"ref_chs": raw.ch_names, "reref_chs": raw.ch_names}
     Reference(raw, params, ransac=False).perform_reference(max_iterations=1)
     assert [r.message for r in caplog.records if r.levelname == "WARNING"] == []
+
+
+@pytest.mark.usefixtures("raw_clean")
+@pytest.mark.parametrize("matlab_strict", [False, True])
+def test_no_second_reference_without_bads(raw_clean, matlab_strict):
+    """Test that the robust reference is kept if no channel is bad at the end."""
+    ch_names = raw_clean.ch_names
+    params = {"ref_chs": ch_names, "reref_chs": ch_names}
+    bads = ["Cz"]
+    find_reference = Reference.robust_reference
+
+    def _flag(self, **kwargs):
+        self.bad_by_deviation = list(bads)
+
+    def _no_bads_afterwards(self, *args):
+        find_reference(self, *args)
+        bads.clear()
+
+    with (
+        mock.patch("pyprep.NoisyChannels.find_all_bads", new=_flag),
+        mock.patch.object(Reference, "robust_reference", new=_no_bads_afterwards),
+    ):
+        reference = Reference(
+            raw_clean, params, ransac=False, matlab_strict=matlab_strict
+        ).perform_reference()
+    assert reference.noisy_channels["bad_all"] == ["Cz"]
+    assert reference.interpolated_channels == []
+
+    interpolated = raw_clean.copy()
+    interpolated.info["bads"] = ["Cz"]
+    if matlab_strict:
+        _eeglab_interpolate_bads(interpolated)
+    else:
+        interpolated.interpolate_bads()
+    robust_reference = interpolated.get_data().mean(axis=0)
+    for actual, expected in (
+        (reference.reference_signal_new, robust_reference),
+        (reference.raw.get_data(), raw_clean.get_data() - robust_reference),
+    ):
+        np.testing.assert_allclose(actual, expected, rtol=0, atol=1e-12)
+
+
+@pytest.mark.usefixtures("raw_clean")
+@pytest.mark.parametrize(
+    "bads, matlab_strict", [(["F3", "P4"], False), ([], False), ([], True)]
+)
+@pytest.mark.parametrize("reref", [slice(40, 64), slice(0, 56)])
+def test_some_channels_not_rereferenced(raw_clean, bads, matlab_strict, reref):
+    """Test that ``reref_chs`` may exclude reference channels or other channels."""
+    ref_chs, reref_chs = raw_clean.ch_names[:40], raw_clean.ch_names[reref]
+    assert "F3" in ref_chs and "P4" in reref_chs
+
+    def _flag(self, **kwargs):
+        self.bad_by_deviation = list(bads)
+
+    with mock.patch("pyprep.NoisyChannels.find_all_bads", new=_flag):
+        reference = Reference(
+            raw_clean,
+            {"ref_chs": ref_chs, "reref_chs": reref_chs},
+            ransac=False,
+            matlab_strict=matlab_strict,
+        ).perform_reference()
+
+    expected = raw_clean.copy()
+    expected.info["bads"] = bads
+    if bads:
+        expected.interpolate_bads()
+    average = expected.get_data(picks=ref_chs).mean(axis=0)
+    expected._data[reref] -= average
+    np.testing.assert_allclose(
+        reference.reference_signal_new, average, rtol=0, atol=1e-12
+    )
+    np.testing.assert_allclose(
+        reference.raw.get_data(), expected.get_data(), rtol=0, atol=1e-12
+    )
+
+
+@pytest.mark.usefixtures("raw_clean")
+@pytest.mark.parametrize("matlab_strict", [False, True])
+def test_manual_bads_have_no_influence(raw_clean, matlab_strict):
+    """Test that the signals of manually marked channels do not affect the results."""
+    ch_names = raw_clean.ch_names
+    params = {"ref_chs": ch_names, "reref_chs": ch_names}
+    raw_quiet = raw_clean.copy()
+    raw_quiet.info["bads"] = ch_names[::5]
+    raw_loud = raw_quiet.copy()
+    disturbance = np.random.default_rng(42).normal(scale=1e-3, size=raw_loud.n_times)
+    raw_loud._data[::5] += disturbance
+
+    quiet, loud = (
+        Reference(
+            raw, params, ransac=False, matlab_strict=matlab_strict
+        ).perform_reference()
+        for raw in (raw_quiet, raw_loud)
+    )
+    for bad_type, channels in quiet.noisy_channels.items():
+        assert sorted(loud.noisy_channels[bad_type]) == sorted(channels), bad_type
+        assert len(channels) == len(set(channels)), bad_type
+    np.testing.assert_allclose(
+        loud.raw.get_data(), quiet.raw.get_data(), rtol=0, atol=1e-12
+    )
+
+
+@pytest.mark.usefixtures("raw_clean")
+def test_flat_channel_is_bad_before_interpolation(raw_clean):
+    """Test that a flat channel is reported although referencing adds a signal."""
+    ch_names = raw_clean.ch_names
+    raw_flat = raw_clean.copy()
+    raw_flat._data[ch_names.index("Cz")] = 0
+    params = {"ref_chs": ch_names, "reref_chs": ch_names}
+    reference = Reference(raw_flat, params, ransac=False)
+    reference.perform_reference(interpolate_bads=False)
+
+    assert np.ptp(reference.raw.get_data(picks="Cz")) > 0
+    assert reference.noisy_channels_before_interpolation["bad_by_flat"] == []
+    assert "Cz" in reference.bad_before_interpolation
+
+    bad_before_interpolation = set(reference.bad_before_interpolation)
+    reference.interpolate_bads()
+    assert set(reference.interpolated_channels) == bad_before_interpolation
+
+
+@pytest.mark.usefixtures("raw_clean")
+def test_non_eeg_channel_marked_as_bad(raw_clean):
+    """Test that bad channels of other types are ignored, as they are not used."""
+    raw = raw_clean.copy().set_channel_types({"Fpz": "eog"})
+    ch_names = [ch for ch in raw.ch_names if ch != "Fpz"]
+    params = {"ref_chs": ch_names, "reref_chs": ch_names}
+    outputs = []
+    for bads in (["Cz"], ["Cz", "Fpz"]):
+        raw.info["bads"] = bads
+        reference = Reference(raw, params, ransac=False).perform_reference()
+        assert reference.noisy_channels["bad_by_manual"] == ["Cz"]
+        outputs.append(reference.raw.get_data())
+    np.testing.assert_array_equal(*outputs)
+
+
+@pytest.mark.parametrize("ref_chs", [["Cz"], ["Pz", "Cz"]])
+def test_too_few_good_reference_channels(raw_clean, ref_chs):
+    """At least two reference channels must be good from the start."""
+    raw = raw_clean.copy()
+    raw._data[raw.ch_names.index("Cz")] = 0
+    params = {"ref_chs": ref_chs, "reref_chs": raw.ch_names}
+    with pytest.warns(UserWarning, match=f"only {len(ref_chs)} of 64 EEG channels"):
+        reference = Reference(raw, params, ransac=False)
+    with pytest.raises(ValueError, match=r"Fewer than two .*bad channels are \['Cz'\]"):
+        reference.perform_reference()
+
+
+def test_reference_channels_become_bad(raw_clean):
+    """Reference channels that turn out to be bad in a later round also count."""
+    ref_chs = raw_clean.ch_names[:32]
+    params = {"ref_chs": ref_chs, "reref_chs": raw_clean.ch_names}
+    reference = Reference(raw_clean, params, ransac=False)
+    calls = []
+
+    def _flag(self, **kwargs):
+        calls.append(1)
+        if len(calls) == 1:
+            self.bad_by_SNR = ref_chs[:15]
+        else:
+            self.bad_by_deviation = ref_chs[15:31]
+
+    with (
+        mock.patch("pyprep.NoisyChannels.find_all_bads", new=_flag),
+        pytest.raises(ValueError, match="Fewer than two"),
+    ):
+        reference.robust_reference()
+
+
+def test_output_is_marked_as_rereferenced(raw_clean):
+    """MNE knows about the new reference, and can add a projection to it."""
+    raw = raw_clean.copy()
+    artifact = mne.compute_proj_raw(raw, n_grad=0, n_mag=0, n_eeg=1)
+    raw.add_proj(artifact).set_eeg_reference(projection=True)
+    params = {"ref_chs": raw.ch_names, "reref_chs": raw.ch_names}
+    output = Reference(raw, params, ransac=False).perform_reference().raw
+    assert output.info["custom_ref_applied"] == FIFF.FIFFV_MNE_CUSTOM_REF_ON
+    assert output.info["projs"] == artifact
+
+    output.set_eeg_reference(projection=True)
+    assert output.info["custom_ref_applied"] == FIFF.FIFFV_MNE_CUSTOM_REF_OFF
+
+
+@pytest.mark.parametrize("reref", [slice(40, 64), slice(0, 56)])
+def test_strict_mode_mixes_references(raw_clean, reref):
+    """Like MATLAB PREP, ignore that some channels keep their reference."""
+    ref_chs, reref_chs = raw_clean.ch_names[:40], raw_clean.ch_names[reref]
+    raw = raw_clean.copy()
+    raw.info["bads"] = ["F3", "P4"]
+    expected = raw.copy()
+    reference_signal = 0
+    for _ in range(2):
+        interpolated = expected.copy()
+        _eeglab_interpolate_bads(interpolated)
+        average = interpolated.get_data(picks=ref_chs).mean(axis=0)
+        expected = interpolated if np.ndim(reference_signal) else expected
+        expected._data[reref] -= average
+        reference_signal = reference_signal + average
+
+    with mock.patch("pyprep.NoisyChannels.find_all_bads"):
+        reference = Reference(
+            raw,
+            {"ref_chs": ref_chs, "reref_chs": reref_chs},
+            ransac=False,
+            matlab_strict=True,
+        ).perform_reference()
+    np.testing.assert_allclose(
+        reference.reference_signal_new, reference_signal, rtol=0, atol=1e-12
+    )
+    np.testing.assert_allclose(
+        reference.raw.get_data(), expected.get_data(), rtol=0, atol=1e-12
+    )
+
+
+def test_robust_reference_without_bads(raw_clean):
+    """Without bad channels, all rounds give the average of the detrended data."""
+    params = {"ref_chs": raw_clean.ch_names, "reref_chs": raw_clean.ch_names}
+    with mock.patch("pyprep.NoisyChannels.find_all_bads"):
+        _, actual = Reference(raw_clean, params, ransac=False).robust_reference()
+    expected = removeTrend(raw_clean.get_data(), raw_clean.info["sfreq"]).mean(axis=0)
+    np.testing.assert_allclose(actual, expected, rtol=0, atol=1e-12)
