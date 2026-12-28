@@ -145,40 +145,28 @@ class Reference:
         self.robust_reference(max_iterations)
         # If we interpolate the raw here we would be interpolating
         # more than what we later actually account for (in interpolated channels).
-        dummy = self.raw.copy()
-        dummy.info["bads"] = self.noisy_channels["bad_all"]
-        if len(dummy.info["bads"]) > 0:
-            if self.matlab_strict:
-                _eeglab_interpolate_bads(dummy)
-            else:
-                dummy.interpolate_bads()
-        self.reference_signal = np.nanmean(
-            dummy.get_data(picks=self.reference_channels), axis=0
-        )
-        del dummy
+        interpolated = self.raw.copy()
+        interpolated.info["bads"] = self.noisy_channels["bad_all"]
+        self._interpolate(interpolated)
+        self.reference_signal = self._mean_signal(interpolated, self.reference_channels)
+        del interpolated
 
         # Re-reference the data using the calculated robust average reference
-        rereferenced_index = [
-            self.ch_names_eeg.index(ch) for ch in self.rereferenced_channels
-        ]
         self.EEG = self.remove_reference(
-            self.EEG, self.reference_signal, rereferenced_index
+            self.EEG,
+            self.reference_signal,
+            self._channel_indices(self.rereferenced_channels),
         )
 
         # Detect which channels are still bad following robust referencing
         self.raw._data = self.EEG
-        noisy_detector = NoisyChannels(
-            self.raw,
-            random_state=self.random_state,
-            matlab_strict=self.matlab_strict,
-            reject_by_annotation=self.ransac_settings.get("reject_by_annotation"),
-        )
-        noisy_detector.find_all_bads(**self.ransac_settings)
+        noisy_detector = self._detect_bads(self.raw)
         self.bad_before_interpolation = noisy_detector.get_bads(verbose=True)
         self.EEG_before_interpolation = self.EEG.copy()
         self.noisy_channels_before_interpolation = noisy_detector.get_bads(as_dict=True)
         self.noisy_channels_before_interpolation["bad_by_manual"] = self.bads_manual
         self._extra_info["interpolated"] = noisy_detector._extra_info
+        del noisy_detector  # holds several copies of the recording
 
         # Update bad channels in MNE raw object
         bad_channels = _union(self.bad_before_interpolation, self.unusable_channels)
@@ -212,35 +200,21 @@ class Reference:
 
         # Interpolate any channels flagged as bad following robust referencing
         bad_channels = self.raw.info["bads"]
-        if len(bad_channels) > 0:
-            if self.matlab_strict:
-                _eeglab_interpolate_bads(self.raw)
-            else:
-                self.raw.interpolate_bads()
+        self._interpolate(self.raw)
 
         # Calculate and remove the new average reference following interpolation
-        reference_correct = np.nanmean(
-            self.raw.get_data(picks=self.reference_channels), axis=0
-        )
-        rereferenced_index = [
-            self.ch_names_eeg.index(ch) for ch in self.rereferenced_channels
-        ]
-        self.EEG = self.raw.get_data()
+        reference_correct = self._mean_signal(self.raw, self.reference_channels)
         self.EEG = self.remove_reference(
-            self.EEG, reference_correct, rereferenced_index
+            self.raw.get_data(),
+            reference_correct,
+            self._channel_indices(self.rereferenced_channels),
         )
         self.reference_signal_new = self.reference_signal + reference_correct
         self.raw._data = self.EEG  # Update the MNE Raw object
 
         # Detect any remaining noisy channels following interpolation
         self.interpolated_channels = bad_channels
-        noisy_detector = NoisyChannels(
-            self.raw,
-            random_state=self.random_state,
-            matlab_strict=self.matlab_strict,
-            reject_by_annotation=self.ransac_settings.get("reject_by_annotation"),
-        )
-        noisy_detector.find_all_bads(**self.ransac_settings)
+        noisy_detector = self._detect_bads(self.raw)
         self.still_noisy_channels = noisy_detector.get_bads()
         self.raw.info["bads"] = self.still_noisy_channels
         self.noisy_channels_after_interpolation = noisy_detector.get_bads(as_dict=True)
@@ -281,14 +255,7 @@ class Reference:
             )
 
         # Determine unusable channels and remove them from the reference channels
-        noisy_detector = NoisyChannels(
-            raw,
-            do_detrend=False,
-            random_state=self.random_state,
-            matlab_strict=self.matlab_strict,
-            reject_by_annotation=self.ransac_settings.get("reject_by_annotation"),
-        )
-        noisy_detector.find_all_bads(**self.ransac_settings)
+        noisy_detector = self._detect_bads(raw, do_detrend=False)
         self.noisy_channels_original = noisy_detector.get_bads(as_dict=True)
         self._extra_info["initial_bad"] = noisy_detector._extra_info
         logger.info(f"Bad channels: {self.noisy_channels_original}")
@@ -301,49 +268,29 @@ class Reference:
         reference_channels = _set_diff(self.reference_channels, self.unusable_channels)
 
         # Initialize channels to permanently flag as bad during referencing
-        noisy = {
-            "bad_by_nan": noisy_detector.bad_by_nan,
-            "bad_by_flat": noisy_detector.bad_by_flat,
-            "bad_by_deviation": [],
-            "bad_by_hf_noise": [],
-            "bad_by_correlation": [],
-            "bad_by_SNR": [],
-            "bad_by_dropout": [],
-            "bad_by_psd": [],
-            "bad_by_ransac": [],
-            "bad_by_manual": self.bads_manual,
-            "bad_all": [],
-        }
+        noisy = {bad_type: [] for bad_type in self.noisy_channels_original}
+        noisy["bad_by_nan"] = noisy_detector.bad_by_nan
+        noisy["bad_by_flat"] = noisy_detector.bad_by_flat
+        del noisy_detector  # holds several copies of the recording
 
         # Get initial estimate of the reference by the specified method
-        signal = raw.get_data()
+        signal = raw._data
         self.reference_signal = np.nanmedian(
             raw.get_data(picks=reference_channels), axis=0
         )
-        reference_index = [self.ch_names_eeg.index(ch) for ch in reference_channels]
+        reference_index = self._channel_indices(reference_channels)
         signal_tmp = self.remove_reference(
             signal, self.reference_signal, reference_index
         )
 
         # Remove reference from signal, iteratively interpolating bad channels
-        raw_tmp = raw.copy()
         iterations = 0
         previous_bads = set()
 
         while True:
-            raw_tmp._data = signal_tmp
-            noisy_detector = NoisyChannels(
-                raw_tmp,
-                do_detrend=False,
-                random_state=self.random_state,
-                matlab_strict=self.matlab_strict,
-                reject_by_annotation=self.ransac_settings.get("reject_by_annotation"),
-            )
-            # Detrend applied at the beginning of the function.
-
             # Detect all currently bad channels
-            noisy_detector.find_all_bads(**self.ransac_settings)
-            noisy_new = noisy_detector.get_bads(as_dict=True)
+            raw._data = signal_tmp
+            noisy_new = self._detect_bads(raw, do_detrend=False).get_bads(as_dict=True)
 
             # Specify bad channel types to ignore when updating noisy channels
             # NOTE: MATLAB PREP ignores dropout channels, possibly by mistake?
@@ -354,42 +301,33 @@ class Reference:
 
             # Update set of all noisy channels detected so far with any new ones
             bad_chans = set()
-            for bad_type in noisy_new.keys():
-                noisy[bad_type] = _union(noisy[bad_type], noisy_new[bad_type])
+            for bad_type, channels in noisy_new.items():
+                noisy[bad_type] = _union(noisy[bad_type], channels)
                 if bad_type not in ignore:
                     bad_chans.update(noisy[bad_type])
             noisy["bad_by_manual"] = self.bads_manual
             noisy["bad_all"] = list(bad_chans) + self.bads_manual
             logger.info(f"Bad channels: {noisy}")
 
-            if (
-                iterations > 1
-                and (len(bad_chans) == 0 or bad_chans == previous_bads)
-                or iterations > max_iterations
-            ):
+            converged = iterations > 1 and (not bad_chans or bad_chans == previous_bads)
+            if converged or iterations > max_iterations:
                 logger.info("Robust reference done")
                 self.noisy_channels = noisy
                 break
-            previous_bads = bad_chans.copy()
+            previous_bads = bad_chans
 
-            if raw_tmp.info["nchan"] - len(bad_chans) < 2:
+            if raw.info["nchan"] - len(bad_chans) < 2:
                 raise ValueError(
                     "RobustReference:TooManyBad "
                     "Could not perform a robust reference -- not enough good channels"
                 )
 
             if len(bad_chans) > 0:
-                raw_tmp._data = signal.copy()
-                raw_tmp.info["bads"] = list(bad_chans)
-                if self.matlab_strict:
-                    _eeglab_interpolate_bads(raw_tmp)
-                else:
-                    raw_tmp.interpolate_bads()
+                raw._data = signal.copy()
+                raw.info["bads"] = list(bad_chans)
+                self._interpolate(raw)
 
-            self.reference_signal = np.nanmean(
-                raw_tmp.get_data(picks=reference_channels), axis=0
-            )
-
+            self.reference_signal = self._mean_signal(raw, reference_channels)
             signal_tmp = self.remove_reference(
                 signal, self.reference_signal, reference_index
             )
@@ -397,6 +335,35 @@ class Reference:
             logger.info(f"Iterations: {iterations}")
 
         return self.noisy_channels, self.reference_signal
+
+    def _detect_bads(self, raw, do_detrend=True):
+        """Run all detection methods on `raw` with the settings of this object."""
+        noisy_detector = NoisyChannels(
+            raw,
+            do_detrend=do_detrend,
+            random_state=self.random_state,
+            matlab_strict=self.matlab_strict,
+            reject_by_annotation=self.ransac_settings["reject_by_annotation"],
+            ransac=self.ransac_settings["ransac"],
+        )
+        noisy_detector.find_all_bads(**self.ransac_settings)
+        return noisy_detector
+
+    def _interpolate(self, raw):
+        """Interpolate the channels in ``raw.info["bads"]`` in place."""
+        if not raw.info["bads"]:
+            return
+        if self.matlab_strict:
+            _eeglab_interpolate_bads(raw)
+        else:
+            raw.interpolate_bads()
+
+    def _mean_signal(self, raw, channels):
+        """Average the given channels, ignoring NaN."""
+        return np.nanmean(raw.get_data(picks=channels), axis=0)
+
+    def _channel_indices(self, channels):
+        return [self.ch_names_eeg.index(ch) for ch in channels]
 
     @staticmethod
     def remove_reference(signal, reference, index=None):

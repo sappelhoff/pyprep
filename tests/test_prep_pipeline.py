@@ -173,6 +173,28 @@ def test_prep_pipeline_non_eeg(raw, montage):
     assert raw_copy.get_data().shape[0] == prep.raw.get_data().shape[0]
 
 
+def test_non_eeg_channels_keep_their_order(montage):
+    """Non-EEG channels are returned in the order of the input, after the EEG."""
+    # With 20 channels, an arbitrary order never matches the input by chance.
+    ch_names, ch_types = ["AUX0", "Fz"], ["misc", "eeg"]
+    for i in range(1, 20):
+        ch_names.append(f"AUX{i}")
+        ch_types.append(["misc", "eog", "stim"][i % 3])
+    ch_names.append("Cz")
+    ch_types.append("eeg")
+    data = np.arange(len(ch_names))[:, np.newaxis] * np.ones(100)
+    raw = mne.io.RawArray(data, mne.create_info(ch_names, 100, ch_types))
+    prep_params = {"ref_chs": "eeg", "reref_chs": "eeg", "line_freqs": []}
+
+    prep = PrepPipeline(raw, prep_params, montage)
+
+    non_eeg = [f"AUX{i}" for i in range(20)]
+    assert prep.ch_names_non_eeg == non_eeg
+    assert prep.raw.ch_names == ["Fz", "Cz", *non_eeg]
+    expected = [ch_names.index(name) for name in prep.raw.ch_names]
+    np.testing.assert_array_equal(prep.raw.get_data()[:, 0], expected)
+
+
 def test_line_noise_removed_with_copy_false(montage):
     """In-place filter_kwargs still remove line noise and keep slow drifts."""
     sfreq = 250
@@ -347,6 +369,40 @@ def test_prep_pipeline_keeps_prep_params(montage):
     assert prep.prep_params["reref_chs"] == ch_names
 
 
+def test_unknown_prep_params_warn(raw_clean, montage):
+    """A misspelled key is named, and the default is used instead."""
+    prep_params = {
+        "ref_chs": "eeg",
+        "reref_chs": "eeg",
+        "line_freqs": [],
+        "max_iteration": 1,
+    }
+    with pytest.warns(UserWarning, match=r"unknown keys .*\['max_iteration'\]"):
+        prep = PrepPipeline(raw_clean, prep_params, montage)
+    assert prep.prep_params["max_iterations"] == 4
+
+
+def test_channel_names_as_arrays(raw_clean, montage):
+    """Arrays of channel names give the same results as lists."""
+    raw = raw_clean.copy().crop(tmax=10)
+    ref_chs, reref_chs = raw.ch_names[:40], raw.ch_names[20:]
+
+    def fit(ref_chs, reref_chs, **kwargs):
+        prep_params = {
+            "ref_chs": ref_chs,
+            "reref_chs": reref_chs,
+            "line_freqs": [],
+            **kwargs,
+        }
+        return PrepPipeline(raw, prep_params, montage, ransac=False).fit()
+
+    expected = fit(ref_chs, reref_chs)
+    result = fit(np.array(ref_chs), np.array(reref_chs), max_iterations=None)
+
+    assert result.prep_params == expected.prep_params
+    np.testing.assert_array_equal(result.raw.get_data(), expected.raw.get_data())
+
+
 @pytest.mark.usefixtures("raw", "montage")
 def test_prep_pipeline_stages_match_fit(raw, montage, prep_fit):
     """Running the stages manually should be identical to calling fit()."""
@@ -446,3 +502,23 @@ def test_fit_without_line_freqs_does_not_warn(raw, montage):
             warnings.simplefilter("always")
             prep.fit()
         assert not any("without prior line-noise" in str(w.message) for w in record)
+
+
+@pytest.mark.parametrize("line_freqs", [[], np.array([]), 50, None])
+def test_fit_and_stage_accept_the_same_line_freqs(montage, line_freqs):
+    """No frequencies skip the stage; a number and MNE's own search work as well."""
+    sfreq = 200
+    times = np.arange(20 * sfreq) / sfreq
+    data = 1e-5 * np.sin(2 * np.pi * 50 * times)[np.newaxis]
+    raw = mne.io.RawArray(data, mne.create_info(["Cz"], sfreq, "eeg"))
+    prep_params = {"ref_chs": "eeg", "reref_chs": "eeg", "line_freqs": line_freqs}
+
+    prep, stage = (PrepPipeline(raw, prep_params, montage) for _ in range(2))
+    with mock.patch.object(prep, "robust_reference"):
+        prep.fit()
+    stage.remove_line_noise()
+
+    result = prep.raw_eeg.get_data()
+    np.testing.assert_array_equal(stage.raw_eeg.get_data(), result)
+    skipped = line_freqs is not None and np.size(line_freqs) == 0
+    assert np.array_equal(result, data) == skipped
