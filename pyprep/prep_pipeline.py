@@ -47,7 +47,7 @@ class PrepPipeline:
 
         .. deprecated:: 0.11.0
             These parameters will be removed in version 0.13.0.
-    random_state : int | np.random.RandomState | None
+    random_state : int | np.random.Generator | np.random.RandomState | None
         The random seed for RANSAC. If ``None`` (default), NumPy's global random state
         is used.
     filter_kwargs : dict | None

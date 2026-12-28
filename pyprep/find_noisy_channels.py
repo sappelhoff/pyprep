@@ -4,6 +4,7 @@
 # SPDX-License-Identifier: MIT
 
 import logging
+from copy import deepcopy
 
 import mne
 import numpy as np
@@ -37,7 +38,7 @@ class NoisyChannels:
     do_detrend : bool
         Whether to remove slow drifts (below 1 Hz) before the detection. Only set this
         to ``False`` if they have already been removed. Defaults to ``True``.
-    random_state : int | np.random.RandomState | None
+    random_state : int | np.random.Generator | np.random.RandomState | None
         The random seed for RANSAC. If ``None`` (default), NumPy's global random state
         is used.
     matlab_strict : bool
@@ -744,9 +745,7 @@ class NoisyChannels:
         )
 
         if self.matlab_strict:
-            random_state = self.random_state.get_state()
-            rng = np.random.RandomState()
-            rng.set_state(random_state)
+            rng = deepcopy(self.random_state)
         else:
             rng = self.random_state
 

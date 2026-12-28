@@ -284,7 +284,7 @@ def _get_random_subset(x, size, rand_state):
         The items.
     size : int
         The number of items to draw.
-    rand_state : np.random.RandomState
+    rand_state : np.random.Generator | np.random.RandomState
         The random number generator.
 
     Returns
@@ -294,7 +294,7 @@ def _get_random_subset(x, size, rand_state):
     """
     sample = []
     remaining = list(x)
-    for val in rand_state.rand(size):
+    for val in rand_state.random(size):
         index = round(1 + (len(remaining) - 1) * val) - 1
         pick = remaining.pop(index)
         sample.append(pick)
