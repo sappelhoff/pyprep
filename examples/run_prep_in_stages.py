@@ -33,9 +33,8 @@ from pyprep.prep_pipeline import PrepPipeline
 # Load some data
 # --------------
 #
-# As in the "Run the full PREP" example, we use subject 4, run 1 from the
-# PhysioNet BCI2000 (eegbci) dataset: a fairly noisy 64-channel recording
-# sampled at 160 Hz.
+# We use subject 4, run 1 from the PhysioNet BCI2000 (eegbci) dataset: a fairly
+# noisy 64-channel recording sampled at 160 Hz, in which many channels are bad.
 #
 # pyprep configures no logging of its own, so we ask it for ``"INFO"`` here to
 # see what each step decides. MNE is loud at ``"INFO"``, so we turn it down.
