@@ -208,7 +208,7 @@ def find_bad_by_ransac(
     if not channel_wise:
         # Get correlations between actual vs predicted signals for each RANSAC window
         channel_correlations[:, good_idx] = _ransac_by_window(
-            data[good_idx, :], interp_mats, win_size, win_count, matlab_strict
+            data, good_idx, interp_mats, win_size, win_count, matlab_strict
         )
 
     # Calculate smallest chunk size for each possible chunk count
@@ -314,7 +314,9 @@ def _make_interpolation_matrices(random_ch_picks, chn_pos_good):
     return interpolation_mats
 
 
-def _ransac_by_window(data, interpolation_mats, win_size, win_count, matlab_strict):
+def _ransac_by_window(
+    data, good_idx, interpolation_mats, win_size, win_count, matlab_strict
+):
     """Calculate correlations of channels with their RANSAC-predicted values.
 
     This function calculates RANSAC correlations for each RANSAC window
@@ -326,7 +328,9 @@ def _ransac_by_window(data, interpolation_mats, win_size, win_count, matlab_stri
     Parameters
     ----------
     data : np.ndarray
-        A 2-D array containing the EEG signals from all currently-good channels.
+        A 2-D array containing the EEG signals from all channels.
+    good_idx : np.ndarray
+        The indices of the currently-good channels in ``data``.
     interpolation_mats : list of np.ndarray
         A list of interpolation matrices, one for each RANSAC sample of channels.
     win_size : int
@@ -344,15 +348,14 @@ def _ransac_by_window(data, interpolation_mats, win_size, win_count, matlab_stri
         RANSAC window.
 
     """
-    ch_count = data.shape[0]
-    correlations = np.ones((win_count, ch_count))
+    correlations = np.ones((win_count, len(good_idx)))
 
     pb = ProgressBar(range(win_count))
     for window in pb:
         # Get the current window of EEG data
         start = window * win_size
         end = (window + 1) * win_size
-        actual = data[:, start:end]
+        actual = data[good_idx, start:end]
 
         # Get the median RANSAC-predicted signal for each channel
         predicted = _predict_median_signals(actual, interpolation_mats, matlab_strict)

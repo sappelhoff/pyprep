@@ -545,9 +545,10 @@ class NoisyChannels:
         # If sample rate is high enough, calculate ratio of > 50 Hz amplitude to
         # < 50 Hz amplitude for each channel and get robust z-scores of values
         if self.sample_rate > 100:
+            channels = zip(self.EEGData, self.EEGFiltered)
             noisiness = np.divide(
-                _mad(self.EEGData - self.EEGFiltered, axis=1),
-                _mad(self.EEGFiltered, axis=1),
+                np.array([_mad(ch - filtered) for ch, filtered in channels]),
+                np.array([_mad(filtered) for filtered in self.EEGFiltered]),
             )
             # NaN-robust z-score: center and spread both use nanmedian
             # (noisiness may hold NaNs), so this is computed inline rather than

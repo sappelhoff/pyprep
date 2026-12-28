@@ -7,6 +7,7 @@ import warnings
 from numbers import Real
 
 import mne
+import numpy as np
 from mne.utils import check_random_state
 
 from pyprep.reference import Reference
@@ -27,12 +28,12 @@ class PrepPipeline:
     prep_params : dict
         Parameters of PREP which include at least the following keys:
 
-        - ref_chs : {list, 'eeg'}
+        - ref_chs : {list, np.ndarray, 'eeg'}
             - A list of channel names to be used for rereferencing.
               These channels will be used to construct the reference
               signal.
               Can be a str 'eeg' to use all EEG channels.
-        - reref_chs : {list, 'eeg'}
+        - reref_chs : {list, np.ndarray, 'eeg'}
             - A list of channel names to define from which channels the
               reference signal will be subtracted.
               Can be a str 'eeg' to use all EEG channels.
@@ -43,7 +44,10 @@ class PrepPipeline:
               skip the line noise removal step.
         - max_iterations : int | None
             - The maximum number of iterations of noisy channel removal to
-              perform during robust referencing. Defaults to ``4``.
+              perform during robust referencing. Defaults to ``4``, which
+              ``None`` stands for as well.
+
+        Other keys are ignored, with a warning.
     montage : mne.channels.DigMontage
         Digital montage of EEG data.
     ransac : bool
@@ -98,9 +102,9 @@ class PrepPipeline:
     Attributes
     ----------
     raw : mne.io.Raw
-        The data including eeg and non eeg channels. It is unprocessed if
-        accessed before the fit method, processed if accessed after a
-        successful fit method.
+        The data including eeg and non eeg channels, with all eeg channels
+        first. It is unprocessed if accessed before the fit method, processed
+        if accessed after a successful fit method.
     raw_eeg : mne.io.Raw
         The only-eeg part of the data. It is unprocessed if accessed before
         the fit method, processed if accessed after a successful fit method.
@@ -159,7 +163,11 @@ class PrepPipeline:
             for i in range(len(self.ch_names_all))
             if self.ch_types_all[i] == "eeg"
         ]
-        self.ch_names_non_eeg = list(set(self.ch_names_all) - set(self.ch_names_eeg))
+        self.ch_names_non_eeg = [
+            name
+            for name, ch_type in zip(self.ch_names_all, self.ch_types_all)
+            if ch_type != "eeg"
+        ]
         self.raw_eeg.pick(self.ch_names_eeg)
         if self.ch_names_non_eeg == []:
             self.raw_non_eeg = None
@@ -173,11 +181,19 @@ class PrepPipeline:
 
         self.EEG_raw = self.raw_eeg.get_data()
         self.prep_params = prep_params.copy()
-        if self.prep_params["ref_chs"] == "eeg":
-            self.prep_params["ref_chs"] = self.ch_names_eeg
-        if self.prep_params["reref_chs"] == "eeg":
-            self.prep_params["reref_chs"] = self.ch_names_eeg
-        if "max_iterations" not in prep_params.keys():
+        known_keys = {"ref_chs", "reref_chs", "line_freqs", "max_iterations"}
+        unknown_keys = [key for key in self.prep_params if key not in known_keys]
+        if unknown_keys:
+            warnings.warn(
+                f"Ignoring unknown keys in `prep_params`: {unknown_keys}. Known keys "
+                f"are {sorted(known_keys)}.",
+                UserWarning,
+                stacklevel=2,
+            )
+        for key in ("ref_chs", "reref_chs"):
+            chs = np.asarray(self.prep_params[key]).tolist()
+            self.prep_params[key] = self.ch_names_eeg if chs == "eeg" else chs
+        if self.prep_params.get("max_iterations") is None:
             self.prep_params["max_iterations"] = 4
         self.sfreq = self.raw_eeg.info["sfreq"]
         self.ransac_settings = {
@@ -221,6 +237,8 @@ class PrepPipeline:
         (to minimize distortions in the power-spectral density). The filter can be
         configured via the ``filter_kwargs`` argument of :class:`PrepPipeline`.
 
+        An empty list of frequencies skips the stage.
+
         Parameters
         ----------
         line_freqs : {np.ndarray, list, None}, optional
@@ -232,6 +250,9 @@ class PrepPipeline:
         """
         if line_freqs is None:
             line_freqs = self.prep_params["line_freqs"]
+        if line_freqs is not None and np.size(line_freqs) == 0:
+            self._line_noise_removed = True
+            return
 
         # Remove line noise. When no filter kwargs are given, fall back to PREP's
         # default ``spectrum_fit`` settings; otherwise use the provided kwargs.
@@ -346,6 +367,9 @@ class PrepPipeline:
             matlab_strict=self.matlab_strict,
             **self.ransac_settings,
         )
+        # Reference keeps two equal copies, so that users can edit either of them
+        # before the next step. Nothing edits them here, so one is enough.
+        reference.EEG = reference.raw._data
         reference.perform_reference(max_iterations, interpolate_bads)
 
         self.raw_eeg = reference.raw
@@ -366,12 +390,7 @@ class PrepPipeline:
     def fit(self):
         """Run the whole PREP pipeline."""
         # Step 1: Adaptive line noise removal
-        if len(self.prep_params["line_freqs"]) != 0:
-            self.remove_line_noise(self.prep_params["line_freqs"])
-        else:
-            # No line noise to remove: mark the stage as deliberately skipped so
-            # that `robust_reference` does not emit a spurious warning.
-            self._line_noise_removed = True
+        self.remove_line_noise()
 
         # Step 2: Robust Referencing
         self.robust_reference(self.prep_params["max_iterations"])

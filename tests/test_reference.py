@@ -184,3 +184,11 @@ def test_remove_reference():
         Reference.remove_reference(signal, reference, [1, 2]),
         np.array([[1, 2, 3, 4], [-1, 0, 0, 1], [2, 3, 3, 4]]),
     )
+
+
+def test_ransac_off_does_not_warn(raw_clean, caplog):
+    """Switching off RANSAC is a setting, not a conflict to warn about."""
+    raw = raw_clean.copy().crop(tmax=10)
+    params = {"ref_chs": raw.ch_names, "reref_chs": raw.ch_names}
+    Reference(raw, params, ransac=False).perform_reference(max_iterations=1)
+    assert [r.message for r in caplog.records if r.levelname == "WARNING"] == []
