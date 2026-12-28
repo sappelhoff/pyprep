@@ -103,6 +103,13 @@ can change which channels are detected as bad later on. With
 detection, and robust referencing match MATLAB PREP when they are given the same
 input data.
 
+The results also depend on the version of MNE, which rewrote ``spectrum_fit``
+after version 1.13.2 (`mne-python#14310
+<https://github.com/mne-tools/mne-python/pull/14310>`_). In 15 recordings of the
+EEGBCI dataset, this changed the output of line-noise removal by 0.5 to 23% (RMS,
+median channel). Use the same MNE version for all recordings of a study, and
+report it.
+
 
 Differences in RANSAC
 ---------------------
