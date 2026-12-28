@@ -526,7 +526,7 @@ def _filter_design(N_order, amp, freq):
 
     """
     nfft = np.maximum(512, 2 ** (np.ceil(math.log(100) / math.log(2))))
-    bins = np.round(np.multiply(nfft, freq))
+    bins = np.floor(np.multiply(nfft, freq) + 0.5)  # MATLAB rounds halves up
     if np.any(np.diff(bins) <= 0):
         raise ValueError(
             "The MATLAB PREP filter cannot resolve its frequency edges at this "

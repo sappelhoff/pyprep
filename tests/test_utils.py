@@ -10,12 +10,21 @@ from scipy.stats import median_abs_deviation
 from pyprep.utils import (
     _correlate_arrays,
     _eeglab_create_highpass,
+    _filter_design,
     _get_random_subset,
     _mad,
     _mat_iqr,
     _mat_quantile,
     _mat_round,
 )
+
+
+def test_filter_design_rounds_edges_like_matlab():
+    """At 2048 Hz, the edge at 90 Hz lies between two bins, and MATLAB rounds up."""
+    amp = [1, 1, 0, 0]
+    actual = _filter_design(100, amp, [0, 90 / 2048, 100 / 2048, 1])
+    expected = _filter_design(100, amp, [0, 23 / 512, 25 / 512, 1])
+    np.testing.assert_array_equal(actual, expected)
 
 
 def test_mat_round():
