@@ -11,10 +11,6 @@ Here we list the Application Programming Interface (API) for pyprep.
 The :class:`~pyprep.NoisyChannels` class
 ----------------------------------------
 
-.. automodule:: pyprep
-   :no-members:
-   :no-inherited-members:
-
 .. currentmodule:: pyprep
 
 .. autosummary::
@@ -45,7 +41,7 @@ The :mod:`~pyprep.ransac` module
    :no-members:
    :no-inherited-members:
 
-.. currentmodule:: ransac
+.. currentmodule:: pyprep.ransac
 
 .. autosummary::
    :toctree: generated/
@@ -84,10 +80,9 @@ propagation you chose:
    pyprep.set_log_level("info")
 
 The root logger is never configured either way. MNE has its own ``mne`` logger,
-controlled separately with :func:`mne.set_log_level`; note also that the
-progress bar drawn during RANSAC is an ``mne.utils.ProgressBar``,
-which writes to its own stream rather than through either logger, so neither
-function silences it.
+controlled separately with :func:`mne.set_log_level`. The progress bar drawn
+during RANSAC is an ``mne.utils.ProgressBar``: neither of pyprep's
+functions silences it, but ``mne.set_log_level("warning")`` does.
 
 .. currentmodule:: pyprep
 

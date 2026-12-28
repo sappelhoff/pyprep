@@ -49,7 +49,7 @@ class NoisyChannels:
     random_state : {int, None, np.random.RandomState} | None
         The seed to use for random number generation within RANSAC. This can be
         ``None``, an integer, or a :class:`~numpy.random.RandomState` object.
-        If ``None``, a random seed will be obtained from the operating system.
+        If ``None``, NumPy's global random state is used.
         Defaults to ``None``.
     matlab_strict : bool
         Whether or not PyPREP should strictly follow MATLAB PREP's internal
@@ -445,7 +445,7 @@ class NoisyChannels:
 
         Parameters
         ----------
-        flat_threshold : float | None
+        flat_threshold : float
             The lowest standard deviation or MAD value for a channel to be
             considered bad-by-flat. Defaults to ``1e-15`` volts (corresponds to
             10e-10 µV in MATLAB PREP).
@@ -482,7 +482,7 @@ class NoisyChannels:
 
         Parameters
         ----------
-        deviation_threshold : float | None
+        deviation_threshold : float
             The minimum absolute z-score of a channel for it to be considered
             bad-by-deviation. Defaults to ``5.0``.
 
@@ -518,7 +518,8 @@ class NoisyChannels:
         """Detect channels with abnormally high amounts of high-frequency noise.
 
         The noisiness of a channel is defined as the amplitude of its
-        high-frequency (>50 Hz) components divided by its overall amplitude.
+        high-frequency (>50 Hz) components divided by the amplitude of the
+        low-pass filtered signal.
         A channel is considered "bad-by-high-frequency-noise" if its noisiness
         is considerably higher than the median channel noisiness, as determined
         by a robust Z-scoring method and the given Z-score threshold.
@@ -528,7 +529,7 @@ class NoisyChannels:
 
         Parameters
         ----------
-        HF_zscore_threshold : float | None
+        HF_zscore_threshold : float
             The minimum noisiness z-score of a channel for it to be considered
             bad-by-high-frequency-noise. Defaults to ``5.0``.
 
@@ -601,12 +602,12 @@ class NoisyChannels:
 
         Parameters
         ----------
-        correlation_secs : float | None
+        correlation_secs : float
             The length (in seconds) of each correlation window. Defaults to ``1.0``.
-        correlation_threshold : float | None
+        correlation_threshold : float
             The lowest maximum inter-channel correlation for a channel to be
             considered "bad" within a given window. Defaults to ``0.4``.
-        frac_bad : float | None
+        frac_bad : float
             The minimum proportion of bad windows for a channel to be considered
             "bad-by-correlation" or "bad-by-dropout". Defaults to ``0.01`` (1% of
             all windows).
@@ -716,7 +717,7 @@ class NoisyChannels:
         self.bad_by_SNR = list(bad_by_corr.intersection(bad_by_hf))
 
     def find_bad_by_PSD(self, zscore_threshold=3.0, fmin=1.0, fmax=45.0):
-        """Detect channels with abnormally high or low power spectral density.
+        """Detect channels with abnormally high power spectral density.
 
         This is a PyPREP-only method not present in the original MATLAB PREP.
 
@@ -737,8 +738,8 @@ class NoisyChannels:
         Parameters
         ----------
         zscore_threshold : float, optional
-            The minimum absolute z-score of a channel for it to be considered
-            bad-by-psd. Defaults to ``3.0``.
+            The minimum z-score of a channel's band power for it to be
+            considered bad-by-psd. Defaults to ``3.0``.
         fmin : float, optional
             The lower frequency bound (in Hz) for PSD computation.
             Defaults to ``1.0``.
@@ -880,7 +881,10 @@ class NoisyChannels:
         This method uses a random sample consensus approach (RANSAC, see [1]_,
         and a short discussion in [2]_) to try and predict what the signal should
         be for each channel based on the signals and spatial locations of other
-        currently-good channels. RANSAC correlations are calculated by splitting
+        currently-good channels. Channels already flagged by correlation,
+        deviation, or dropout are neither used as predictors nor judged, so an
+        empty ``bad_by_ransac`` says nothing about them. RANSAC correlations are
+        calculated by splitting
         the recording into non-overlapping windows of time (default: 5 seconds)
         and correlating each channel's RANSAC-predicted signal with its actual
         signal within each window.
@@ -896,7 +900,7 @@ class NoisyChannels:
         RANSAC's signal predictions are based on the spatial coordinates of each
         electrode, relative to the center of the head.
 
-        This method is a wrapper for the :func:`~ransac.find_bad_by_ransac`
+        This method is a wrapper for the :func:`~pyprep.ransac.find_bad_by_ransac`
         function. If too few good channels are left, it logs a warning and sets
         the ``ransac_performed`` attribute to ``False``.
 
@@ -908,25 +912,26 @@ class NoisyChannels:
 
         Parameters
         ----------
-        n_samples : int | None
+        n_samples : int
             Number of random channel samples to use for RANSAC. Defaults
             to ``50``.
-        sample_prop : float | None
-            Proportion of total channels to use for signal prediction per RANSAC
+        sample_prop : float
+            Proportion of usable channels to use for signal prediction per RANSAC
             sample. This needs to be in the range [0, 1], where 0 would mean no
             channels would be used and 1 would mean all channels would be used
             (neither of which would be useful values). Defaults to ``0.25``
             (e.g., 16 channels per sample for a 64-channel dataset).
-        corr_thresh : float | None
+        corr_thresh : float
             The minimum predicted vs. actual signal correlation for a channel to
             be considered good within a given RANSAC window. Defaults
             to ``0.75``.
-        frac_bad : float | None
+        frac_bad : float
             The minimum fraction of bad (i.e., below-threshold) RANSAC windows
             for a channel to be considered bad-by-RANSAC. Defaults to ``0.4``.
-        corr_window_secs : float | None
+        corr_window_secs : float
             The duration (in seconds) of each RANSAC correlation window. Defaults
-            to 5 seconds.
+            to 5 seconds. A recording that is not longer than one window has no
+            correlation window, so that no channel is flagged.
         channel_wise, max_chunk_size : None
             Have no effect.
 

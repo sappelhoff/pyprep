@@ -35,8 +35,14 @@ class Reference:
         The raw data.
     params : dict
         Parameters of PREP which include at least the following keys:
-        - ``ref_chs``
-        - ``reref_chs``
+
+        - ``ref_chs`` : list of str
+            - Names of the channels that make up the reference.
+        - ``reref_chs`` : list of str
+            - Names of the channels that the reference is subtracted from.
+
+        Unlike :class:`~pyprep.PrepPipeline`, this class does not accept the
+        string ``"eeg"``: pass the channel names.
     ransac : bool
         Whether or not to use RANSAC for noisy channel detection in addition to
         the other methods in :class:`~pyprep.NoisyChannels`. RANSAC can detect
@@ -50,8 +56,7 @@ class Reference:
     random_state : {int, None, np.random.RandomState} | None
         The random seed at which to initialize the class. This can be ``None``,
         an integer, or a :class:`~numpy.random.RandomState` object. If ``None``,
-        a random seed will be obtained from the operating system. Defaults to
-        ``None``.
+        NumPy's global random state is used. Defaults to ``None``.
     reject_by_annotation : {None, 'omit'} | None
         How to handle BAD-annotated time segments (annotations starting with
         "BAD" or "bad") during channel quality assessment. If ``'omit'``,
@@ -64,6 +69,39 @@ class Reference:
         Whether or not PyPREP should strictly follow MATLAB PREP's internal
         math, ignoring any improvements made in PyPREP over the original code
         (see :ref:`matlab-diffs` for more details). Defaults to ``False``.
+
+    Attributes
+    ----------
+    raw : mne.io.Raw
+        The EEG channels of the data, referenced (and interpolated) once
+        :meth:`perform_reference` has run.
+    noisy_channels_original : dict
+        Bad channels per criterion, detected before referencing.
+    noisy_channels : dict
+        Bad channels per criterion, accumulated over the referencing iterations.
+    unusable_channels : list of str
+        Channels that are left out while the reference is estimated.
+    bad_before_interpolation : list of str
+        Channels detected as bad after referencing, before interpolation, and
+        the unusable channels.
+    noisy_channels_before_interpolation : dict
+        Bad channels per criterion, detected after referencing, before
+        interpolation.
+    EEG_before_interpolation : np.ndarray
+        Referenced EEG data before interpolation, in volts.
+    reference_signal : np.ndarray
+        Reference signal before the final interpolation, in volts.
+    reference_signal_new : np.ndarray
+        Reference signal after the final interpolation, in volts.
+    interpolated_channels : list of str
+        Names of the interpolated channels.
+    still_noisy_channels : list of str
+        Channels detected as bad after interpolation.
+    noisy_channels_after_interpolation : dict
+        The same channels per criterion.
+    ransac_performed : bool
+        ``False`` if RANSAC was switched off, or skipped at least once because too
+        few good channels were left.
 
     References
     ----------
@@ -135,9 +173,10 @@ class Reference:
 
         Parameters
         ----------
-        max_iterations : int | None
-            The maximum number of iterations of noisy channel removal to perform
-            during robust referencing. Defaults to ``4``.
+        max_iterations : int
+            The number of iterations allowed beyond the first: the reference is
+            updated at most ``max_iterations + 1`` times, and at least twice
+            unless ``max_iterations=0``. Defaults to ``4``.
         interpolate_bads : bool, optional
             Whether or not any remaining bad channels following robust referencing
             should be interpolated or left as-is. Defaults to ``True``.
@@ -258,9 +297,10 @@ class Reference:
 
         Parameters
         ----------
-        max_iterations : int | None
-            The maximum number of iterations of noisy channel removal to perform
-            during robust referencing. Defaults to ``4``.
+        max_iterations : int
+            The number of iterations allowed beyond the first: the reference is
+            updated at most ``max_iterations + 1`` times, and at least twice
+            unless ``max_iterations=0``. Defaults to ``4``.
 
         Returns
         -------

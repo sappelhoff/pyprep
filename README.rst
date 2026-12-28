@@ -28,7 +28,7 @@
    :alt: Conda version
 
 .. image:: https://zenodo.org/badge/129240824.svg
-   :target: https://zenodo.org/badge/latestdoi/129240824
+   :target: https://doi.org/10.5281/zenodo.6363575
    :alt: Zenodo archive
 
 PyPREP
@@ -58,6 +58,9 @@ optional mode that closely follows the computations of the MATLAB version (see
 ``pyprep`` is intended for researchers who want to clean EEG recordings
 reproducibly, and for developers who need automated bad channel detection in
 their own pipelines.
+
+New to ``pyprep``? Start with the
+`user guide <https://pyprep.readthedocs.io/en/latest/user_guide.html>`_.
 
 Installation
 ============
@@ -123,7 +126,7 @@ For more information, please see
 Citing
 ======
 
-If you use this software in academic work, please cite it using the `Zenodo entry <https://zenodo.org/badge/latestdoi/129240824>`_.
+If you use this software in academic work, please cite it using the `Zenodo entry <https://doi.org/10.5281/zenodo.6363575>`_.
 Please also consider citing the original publication on PREP (see "References" below).
 Metadata is encoded in the `CITATION.cff` file.
 

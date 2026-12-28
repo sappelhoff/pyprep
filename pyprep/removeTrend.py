@@ -44,7 +44,8 @@ def removeTrend(
         'high pass sinc, or 'local detrend'. Defaults to 'high pass'.
     detrendCutoff : float | None
         The high-pass cutoff frequency (in Hz) to use for detrending. Defaults
-        to 1.0 Hz.
+        to 1.0 Hz. Ignored by ``'high pass sinc'``, whose pass-band edge is
+        always 1 Hz (half amplitude near 0.5 Hz).
     detrendChannels : {list, None} | None
         List of the indices of all channels that require detrending/filtering.
         If ``None``, all channels are used (default).

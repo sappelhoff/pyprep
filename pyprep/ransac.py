@@ -66,25 +66,28 @@ def find_bad_by_ransac(
         3-D electrode coordinates for all channels in `data`, in the same order
         as they appear in `data`, relative to the center of the head.
     exclude : list
-        Labels of channels to exclude as signal predictors during RANSAC
-        (i.e., channels already flagged as bad by metrics other than HF noise).
-    n_samples : int | None
+        Labels of channels to leave out of RANSAC, usually those already flagged
+        as bad by correlation, deviation, or dropout. They are neither used as
+        predictors nor predicted: their correlations are reported as ``1`` and
+        they are never flagged here.
+    n_samples : int
         Number of random channel samples to use for RANSAC. Defaults to ``50``.
-    sample_prop : float | None
-        Proportion of total channels to use for signal prediction per RANSAC
+    sample_prop : float
+        Proportion of the channels in `data` to use for signal prediction per RANSAC
         sample. This needs to be in the range [0, 1], where 0 would mean no
         channels would be used and 1 would mean all channels would be used
         (neither of which would be useful values). Defaults to ``0.25`` (e.g.,
         16 channels per sample for a 64-channel dataset).
-    corr_thresh : float | None
+    corr_thresh : float
         The minimum predicted vs. actual signal correlation for a channel to
         be considered good within a given RANSAC window. Defaults to ``0.75``.
-    frac_bad : float | None
+    frac_bad : float
         The minimum fraction of bad (i.e., below-threshold) RANSAC windows for a
         channel to be considered bad-by-RANSAC. Defaults to ``0.4``.
-    corr_window_secs : float | None
+    corr_window_secs : float
         The duration (in seconds) of each RANSAC correlation window. Defaults to
-        5 seconds.
+        5 seconds. A recording that is not longer than one window has no
+        correlation window, so that no channel is flagged.
     channel_wise, max_chunk_size : None
         Have no effect.
 
@@ -93,8 +96,8 @@ def find_bad_by_ransac(
     random_state : {int, None, np.random.RandomState} | None
         The random seed with which to generate random samples of channels during
         RANSAC. This can be ``None``, an integer, or a
-        :class:`~numpy.random.RandomState` object. If ``None``, a random seed
-        will be obtained from the operating system. Defaults to ``None``.
+        :class:`~numpy.random.RandomState` object. If ``None``, NumPy's
+        global random state is used. Defaults to ``None``.
     matlab_strict : bool
         Whether or not RANSAC should strictly follow MATLAB PREP's internal
         math, ignoring any improvements made in PyPREP over the original code

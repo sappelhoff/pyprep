@@ -119,13 +119,17 @@ During the "find-bad-by-RANSAC" step of noisy channel detection (see
 identify channels that aren't well-predicted by the signals of other channels:
 
 1) Generates a bunch of random subsets of currently-good channels from the data
-   (50 samples by default, each containing 25% of the total EEG channels in the
-   dataset).
+   (50 samples by default). Currently-good channels are those not yet flagged by
+   correlation, deviation, or dropout. The size of each subset is 25% of the
+   usable channels (all EEG channels that are not flat, contain no NaNs, and are
+   not marked as bad by hand).
 
 2) Uses the signals and spatial locations of those channels to predict what the
-   signals will be at the spatial locations of all the other channels, with each
-   random subset of channels generating a different prediction for each channel
-   (i.e., 50 predicted signals per channel by default).
+   signals will be at the spatial locations of the currently-good channels, with
+   each random subset generating a different prediction for each of them (i.e.,
+   50 predicted signals per channel by default). Channels that are already
+   flagged are not predicted, so RANSAC does not judge them: an empty
+   ``bad_by_ransac`` says nothing about them.
 
 3) For each channel, calculates the median predicted signal from the full set of
    predictions.
@@ -263,9 +267,11 @@ flagged as noisy from contaminating the reference. The robust referencing
 process is performed using the following logic:
 
 1) First, an initial pass of noisy channel detection is performed to identify
-   channels bad by NaN values, flat signal, or low SNR: the data is then
-   average-referenced excluding these channels. These channels are subsequently
-   marked as "unusable" and are excluded from any future average referencing.
+   channels bad by NaN values, flat signal, or low SNR. These channels are
+   marked as "unusable". The median across the other reference channels is then
+   subtracted from them as a first reference estimate, and the unusable channels
+   are excluded from any future reference. Within this loop, a reference is only
+   subtracted from the reference channels (``ref_chs``).
 
 2) Noisy channel detection is performed on a copy of the re-referenced signal,
    and any newly detected bad channels are added to the full set of channels
@@ -276,12 +282,20 @@ process is performed using the following logic:
    calculated using the mean signal of all good channels and all interpolated
    bad channels (except those flagged as "unusable" during the first step).
 
-4) A fresh copy of the re-referenced signal from Step 1 is re-referenced using
-   the new reference signal calculated in Step 3.
+4) The new reference signal calculated in Step 3 is subtracted from a fresh copy
+   of the signal as it was before Step 1.
 
-5) Steps 2 through 4 are repeated until either two iterations have passed and
-   no new noisy channels have been detected since the previous iteration, or
-   the maximum number of reference iterations has been exceeded (default: 4).
+5) Steps 2 through 4 are repeated until either the reference has been updated
+   at least twice and the set of noisy channels has not changed since the
+   previous iteration, or it has been updated ``max_iterations + 1`` times.
+
+Channels that are unusable in Step 1 are always interpolated at the end, also
+as in MATLAB PREP. This includes channels that are bad-by-SNR before
+referencing and are not flagged anymore afterwards.
+
+As in MATLAB PREP, ``max_iterations`` (default: 4) therefore counts the rounds
+beyond the first. With the default, the loop runs noisy channel detection three
+to six times.
 
 
 Exclusion of dropout channels
@@ -310,22 +324,26 @@ estimation and (if enabled) immediately after the robust reference signal is
 applied in order to remove any remaining detected bad channels once referencing
 is complete.
 
-However, ``eeg_interp``'s method of spherical interpolations differs quite a bit
-numerically from MNE's implementation as well as the interpolation method used
-by MATLAB PREP for RANSAC predictions, both of which are numerically identical
-and based directly on the formulas in Perrin et al. (1989) [1]_. ``eeg_interp``
-seems to use a modified variation of the Perrin et al. method, but diverges in
-a number of ways that are not clearly documented or cited in the code.
+``eeg_interp`` and MNE both use spherical splines, but their results differ
+considerably, for up to three reasons. First, ``eeg_interp`` evaluates the
+spline's Legendre series at :math:`1 - d`, where :math:`d` is the distance
+between two electrodes on the unit sphere, instead of at the cosine of the angle
+between them. This is deliberate: `a white paper by Arnaud Delorme
+<https://github.com/sccn/eeglab/issues/500>`_ introduces it because the cosine
+failed when large areas of electrodes were missing. Second, it solves a
+different linear system. Third, it measures electrode positions from the origin,
+and MNE from the center of a sphere fitted to the electrodes. This makes no
+difference if the origin is that center, as in the ``spherical_1005`` montage.
 
-To keep with the more established method of spherical interpolation and stay
-consistent with the interpolation code used in RANSAC, PyPREP defaults to using
-MNE's :meth:`~mne.io.Raw.interpolate_bads` method for interpolation during and
-following robust referencing. However, for full numeric equivalence with
-MATLAB PREP, PyPREP will use a Python reimplementation of ``eeg_interp`` instead
-when the ``matlab_strict`` parameter is set to ``True``.
+PyPREP defaults to MNE's :meth:`~mne.io.Raw.interpolate_bads` for interpolation
+during and following robust referencing. It follows Perrin et al. (1989) [1]_,
+and RANSAC predictions use the same MNE code. For numeric equivalence with
+MATLAB PREP, PyPREP uses a Python reimplementation of ``eeg_interp`` instead
+when ``matlab_strict`` is set to ``True``.
 
-The choice of method also affects channels that are not interpolated, because
-interpolated channels contribute to the average reference.
+The choice of method also affects channels that are not interpolated, in two
+ways: interpolated channels contribute to the average reference, and the method
+changes which channels are flagged as bad.
 
 
 Second reference after interpolation
@@ -354,14 +372,17 @@ The :meth:`~pyprep.NoisyChannels.find_bad_by_PSD` method detects channels with
 abnormally high or low power spectral density (PSD) compared to other channels.
 This method is not part of the original MATLAB PREP pipeline, but can be
 considered a refinement of the ``bad_by_hfnoise`` detection in MATLAB PREP,
-which flags channels based on the ratio of high-frequency power (>50 Hz) to
-total power.
+which flags channels based on the ratio of the amplitude above 50 Hz to the
+amplitude of the low-passed signal.
 
-A channel is considered "bad-by-PSD" if its total PSD (computed using Welch's
-method over a configurable frequency range, defaulting to 1-45 Hz to exclude
-line noise) deviates considerably from the median channel PSD. The deviation
-is calculated using robust Z-scoring based on the median absolute deviation
-(MAD).
+A channel is considered "bad-by-PSD" if its power is considerably higher than
+that of the other channels in any of three bands (1-15, 15-30, or 30-45 Hz by
+default; computed with Welch's method, below the line noise frequencies). The
+deviation is calculated as a robust Z-score based on the median absolute
+deviation (MAD). Channels with unusually low power are not flagged by this
+rule. A channel is also flagged if its mean log power in the high band is more
+than 8 dB above that in the low band, which is unusual for EEG and suggests
+muscle noise.
 
 This method is called by :meth:`~pyprep.NoisyChannels.find_all_bads` by default,
 but is skipped when ``matlab_strict=True`` to maintain equivalence with the
