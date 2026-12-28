@@ -557,6 +557,19 @@ def test_find_bad_by_ransac(raw_tmp):
     )
 
 
+@pytest.mark.parametrize("matlab_strict", [False, True])
+def test_ransac_with_generator(montage, matlab_strict):
+    """RANSAC accepts a NumPy Generator, and only changes it in default mode."""
+    rng = np.random.default_rng(1)
+    state = rng.bit_generator.state
+    nd = NoisyChannels(
+        simulate_eeg(montage), random_state=rng, matlab_strict=matlab_strict
+    )
+    nd.find_bad_by_ransac()
+    assert nd.ransac_performed
+    assert (rng.bit_generator.state == state) == matlab_strict
+
+
 def test_ransac_leaves_out_dropout_channels(montage):
     """A channel with dropouts has no more influence than one never recorded."""
     raw = simulate_eeg(montage)

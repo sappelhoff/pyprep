@@ -34,6 +34,7 @@ Changelog
 - :class:`~pyprep.PrepPipeline` needs less memory. Without RANSAC, the peak fell from about 16 to 11.5 times the size of a recording of 200 s, and to 14 times for one of 60 s. Results do not change, by `Stefan Appelhoff`_ (:gh:`242`)
 - RANSAC now measures electrode positions from the center of the head in default mode, similar to :meth:`mne.io.Raw.interpolate_bads`. Previously, it used the origin of MNE's head coordinates, which lies between the ears, about 4 cm lower for most montages. This changes RANSAC correlations, and sometimes the channels flagged as bad-by-RANSAC. MATLAB-strict mode still uses the positions as they are, like MATLAB PREP, by `Stefan Appelhoff`_ (:gh:`65`, :gh:`246`)
 - If too few good channels are left for RANSAC, :class:`~pyprep.NoisyChannels`, :class:`~pyprep.Reference`, and :class:`~pyprep.PrepPipeline` now log a warning and continue without it, like MATLAB PREP, instead of raising an ``OSError``. Their new attribute ``ransac_performed`` is ``False`` in this case, by `Stefan Appelhoff`_ (:gh:`246`)
+- ``random_state`` can now also be a :class:`numpy.random.Generator`. Results for integer seeds do not change, by `Stefan Appelhoff`_ (:gh:`150`, :gh:`250`)
 
 Bug
 ~~~

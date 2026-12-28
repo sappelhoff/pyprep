@@ -79,7 +79,7 @@ def find_bad_by_ransac(
 
         .. deprecated:: 0.11.0
             These parameters will be removed in version 0.13.0.
-    random_state : int | np.random.RandomState | None
+    random_state : int | np.random.Generator | np.random.RandomState | None
         The random seed. If ``None`` (default), NumPy's global random state is used.
     matlab_strict : bool
         Whether to follow MATLAB PREP where PyPREP deviates from it, see
