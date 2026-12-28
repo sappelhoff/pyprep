@@ -12,7 +12,12 @@ from mne.utils import check_random_state
 
 from pyprep.find_noisy_channels import NoisyChannels
 from pyprep.removeTrend import _filter_slices, removeTrend
-from pyprep.utils import _eeglab_interpolate_bads, _set_diff, _union
+from pyprep.utils import (
+    _eeglab_interpolate_bads,
+    _set_diff,
+    _union,
+    _warn_channel_wise,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -36,22 +41,11 @@ class Reference:
         the other methods in :class:`~pyprep.NoisyChannels`. RANSAC can detect
         bad channels that other methods are unable to catch, but also slows down
         noisy channel detection considerably. Defaults to ``True``.
-    channel_wise : bool
-        Whether RANSAC should predict signals for chunks of channels over the
-        entire signal length ("channel-wise RANSAC", see `max_chunk_size`
-        parameter). If ``False``, RANSAC will instead predict signals for all
-        channels at once but over a number of smaller time windows instead of
-        over the entire signal length ("window-wise RANSAC"). Channel-wise
-        RANSAC generally has higher RAM demands than window-wise RANSAC
-        (especially if `max_chunk_size` is ``None``), but can be faster on
-        systems with lots of RAM to spare. Has no effect if not using RANSAC.
-        Defaults to ``False``.
-    max_chunk_size : {int, None} | None
-        The maximum number of channels to predict at once during channel-wise
-        RANSAC. If ``None``, RANSAC will use the largest chunk size that will
-        fit into the available RAM, which may slow down other programs on the
-        host system. If using window-wise RANSAC (the default) or not using
-        RANSAC at all, this parameter has no effect. Defaults to ``None``.
+    channel_wise, max_chunk_size : None
+        Have no effect.
+
+        .. deprecated:: 0.11.0
+            These parameters will be removed in version 0.13.0.
     random_state : {int, None, np.random.RandomState} | None
         The random seed at which to initialize the class. This can be ``None``,
         an integer, or a :class:`~numpy.random.RandomState` object. If ``None``,
@@ -83,13 +77,14 @@ class Reference:
         raw,
         params,
         ransac=True,
-        channel_wise=False,
+        channel_wise=None,
         max_chunk_size=None,
         random_state=None,
         reject_by_annotation=None,
         matlab_strict=False,
     ):
         """Initialize the class."""
+        _warn_channel_wise(channel_wise, max_chunk_size)
         raw.load_data()
         self.raw = raw.copy()
         self.ch_names = self.raw.ch_names
@@ -111,8 +106,6 @@ class Reference:
         self.sfreq = self.raw.info["sfreq"]
         self.ransac_settings = {
             "ransac": ransac,
-            "channel_wise": channel_wise,
-            "max_chunk_size": max_chunk_size,
             "reject_by_annotation": reject_by_annotation,
         }
         self.random_state = check_random_state(random_state)
@@ -125,6 +118,7 @@ class Reference:
         self.reference_signal_new = None
         self.interpolated_channels = None
         self.still_noisy_channels = None
+        self.ransac_performed = ransac
         self.noisy_channels_after_interpolation = None
         self._extra_info = {
             "initial_bad": None,
@@ -379,6 +373,7 @@ class Reference:
             ransac=self.ransac_settings["ransac"],
         )
         noisy_detector.find_all_bads(**self.ransac_settings)
+        self.ransac_performed &= noisy_detector.ransac_performed
         return noisy_detector
 
     def _interpolate(self, raw):

@@ -12,6 +12,7 @@ from mne.utils import check_random_state
 
 from pyprep.reference import Reference
 from pyprep.removeTrend import _filter_slices, removeTrend
+from pyprep.utils import _warn_channel_wise
 
 
 class PrepPipeline:
@@ -57,22 +58,11 @@ class PrepPipeline:
         the other methods in :class:`~pyprep.NoisyChannels`. RANSAC can detect
         bad channels that other methods are unable to catch, but also slows down
         noisy channel detection considerably. Defaults to ``True``.
-    channel_wise : bool
-        Whether RANSAC should predict signals for chunks of channels over the
-        entire signal length ("channel-wise RANSAC", see `max_chunk_size`
-        parameter). If ``False``, RANSAC will instead predict signals for all
-        channels at once but over a number of smaller time windows instead of
-        over the entire signal length ("window-wise RANSAC"). Channel-wise
-        RANSAC generally has higher RAM demands than window-wise RANSAC
-        (especially if `max_chunk_size` is ``None``), but can be faster on
-        systems with lots of RAM to spare. Has no effect if not using RANSAC.
-        Defaults to ``False``.
-    max_chunk_size : {int, None} | None
-        The maximum number of channels to predict at once during channel-wise
-        RANSAC. If ``None``, RANSAC will use the largest chunk size that will
-        fit into the available RAM, which may slow down other programs on the
-        host system. If using window-wise RANSAC (the default) or not using
-        RANSAC at all, this parameter has no effect. Defaults to ``None``.
+    channel_wise, max_chunk_size : None
+        Have no effect.
+
+        .. deprecated:: 0.11.0
+            These parameters will be removed in version 0.13.0.
     random_state : {int, None, np.random.RandomState} | None
         The random seed at which to initialize the class. This can be ``None``,
         an integer, or a :class:`~numpy.random.RandomState` object. If ``None``,
@@ -132,6 +122,9 @@ class PrepPipeline:
         Names of the interpolated channels.
     still_noisy_channels : list
         Names of the noisy channels after interpolation.
+    ransac_performed : bool
+        ``False`` if RANSAC was switched off, or if it was skipped in at least one
+        round of bad channel detection because too few good channels were left.
 
     References
     ----------
@@ -147,7 +140,7 @@ class PrepPipeline:
         prep_params,
         montage,
         ransac=True,
-        channel_wise=False,
+        channel_wise=None,
         max_chunk_size=None,
         random_state=None,
         filter_kwargs=None,
@@ -155,6 +148,7 @@ class PrepPipeline:
         matlab_strict=False,
     ):
         """Initialize PREP class."""
+        _warn_channel_wise(channel_wise, max_chunk_size)
         raw.load_data()
         self.raw_eeg = raw.copy()
 
@@ -201,8 +195,6 @@ class PrepPipeline:
         self.sfreq = self.raw_eeg.info["sfreq"]
         self.ransac_settings = {
             "ransac": ransac,
-            "channel_wise": channel_wise,
-            "max_chunk_size": max_chunk_size,
             "reject_by_annotation": reject_by_annotation,
         }
         self.random_state = check_random_state(random_state)
@@ -220,6 +212,7 @@ class PrepPipeline:
         self.reference_after_interpolation = None
         self.interpolated_channels = None
         self.still_noisy_channels = None
+        self.ransac_performed = None
 
     @property
     def raw(self):
@@ -389,6 +382,7 @@ class PrepPipeline:
         self.reference_after_interpolation = reference.reference_signal_new
         self.interpolated_channels = reference.interpolated_channels
         self.still_noisy_channels = reference.still_noisy_channels
+        self.ransac_performed = reference.ransac_performed
 
     def fit(self):
         """Run the whole PREP pipeline."""

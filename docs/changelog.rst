@@ -32,6 +32,8 @@ Changelog
 - Raise the minimum versions of NumPy (2.1.0) and SciPy (1.14.0) to those that MNE-Python 1.13 already requires, and of psutil to 5.9.5, and test the lowest supported versions in continuous integration, by `Stefan Appelhoff`_ (:gh:`232`)
 - :class:`~pyprep.PrepPipeline` now warns about unknown keys in ``prep_params``, for example ``max_iteration`` instead of ``max_iterations``. Previously, they were ignored without notice, by `Stefan Appelhoff`_ (:gh:`242`)
 - :class:`~pyprep.PrepPipeline` needs less memory. Without RANSAC, the peak fell from about 16 to 11.5 times the size of a recording of 200 s, and to 14 times for one of 60 s. Results do not change, by `Stefan Appelhoff`_ (:gh:`242`)
+- RANSAC now measures electrode positions from the center of the head in default mode, similar to :meth:`mne.io.Raw.interpolate_bads`. Previously, it used the origin of MNE's head coordinates, which lies between the ears, about 4 cm lower for most montages. This changes RANSAC correlations, and sometimes the channels flagged as bad-by-RANSAC. MATLAB-strict mode still uses the positions as they are, like MATLAB PREP, by `Stefan Appelhoff`_ (:gh:`65`, :gh:`246`)
+- If too few good channels are left for RANSAC, :class:`~pyprep.NoisyChannels`, :class:`~pyprep.Reference`, and :class:`~pyprep.PrepPipeline` now log a warning and continue without it, like MATLAB PREP, instead of raising an ``OSError``. Their new attribute ``ransac_performed`` is ``False`` in this case, by `Stefan Appelhoff`_ (:gh:`246`)
 
 Bug
 ~~~
@@ -54,6 +56,11 @@ Bug
 - The data returned by :class:`~pyprep.Reference` and :class:`~pyprep.PrepPipeline` are now marked as re-referenced (``raw.info["custom_ref_applied"]``), and average reference projections are removed from them, as :func:`mne.set_eeg_reference` does. Call ``raw.set_eeg_reference(projection=True)`` on them before inverse modeling, by `Stefan Appelhoff`_ (:gh:`245`)
 - :class:`~pyprep.Reference` and :class:`~pyprep.PrepPipeline` now raise an error if fewer than two of the channels in ``ref_chs`` are good, as MATLAB PREP does, and warn if ``ref_chs`` contains fewer than half of the EEG channels. Previously, a single reference channel was replaced by an interpolation of its neighbors, by `Stefan Appelhoff`_ (:gh:`245`)
 - :class:`~pyprep.Reference` no longer raises an error if a channel that is not an EEG channel is marked as bad, by `Stefan Appelhoff`_ (:gh:`245`)
+- With ``matlab_strict=True``, the number of channels per RANSAC sample is now rounded as in MATLAB PREP. Previously, one channel too few was used by default for 18, 26, 34, 42, 50, 58, ... usable channels, by `Stefan Appelhoff`_ (:gh:`246`)
+
+API
+~~~
+- The arguments ``channel_wise`` and ``max_chunk_size`` are deprecated and have no effect anymore. RANSAC now always predicts all channels at once in short time windows, which was at least as fast in our tests and usually needed less memory. Results change by rounding errors only, by `Stefan Appelhoff`_ (:gh:`246`)
 
 Doc
 ~~~

@@ -416,3 +416,28 @@ def test_robust_reference_without_bads(raw_clean):
         _, actual = Reference(raw_clean, params, ransac=False).robust_reference()
     expected = removeTrend(raw_clean.get_data(), raw_clean.info["sfreq"]).mean(axis=0)
     np.testing.assert_allclose(actual, expected, rtol=0, atol=1e-12)
+
+
+def test_ransac_performed(raw_clean):
+    """One round of bad channel detection without RANSAC is recorded."""
+    raw = raw_clean.copy().pick(raw_clean.ch_names[:20])
+    params = {"ref_chs": raw.ch_names, "reref_chs": raw.ch_names}
+    n_calls = 0
+
+    def _flag(self, **kwargs):
+        nonlocal n_calls
+        n_calls += 1
+        self.ransac_performed = n_calls != 2
+
+    with mock.patch("pyprep.NoisyChannels.find_all_bads", new=_flag):
+        reference = Reference(raw, params).perform_reference()
+    assert n_calls > 2
+    assert not reference.ransac_performed
+
+
+def test_channel_wise_is_deprecated(raw_clean):
+    """The warning points to the code of the user, and appears only once."""
+    params = {"ref_chs": raw_clean.ch_names, "reref_chs": raw_clean.ch_names}
+    with pytest.warns(FutureWarning, match="no effect anymore") as record:
+        Reference(raw_clean, params, channel_wise=False)
+    assert [warning.filename for warning in record] == [__file__]

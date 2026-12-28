@@ -85,7 +85,7 @@ propagation you chose:
 
 The root logger is never configured either way. MNE has its own ``mne`` logger,
 controlled separately with :func:`mne.set_log_level`; note also that the
-progress bar drawn during window-wise RANSAC is an ``mne.utils.ProgressBar``,
+progress bar drawn during RANSAC is an ``mne.utils.ProgressBar``,
 which writes to its own stream rather than through either logger, so neither
 function silences it.
 

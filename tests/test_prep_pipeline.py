@@ -158,6 +158,7 @@ def test_prep_pipeline_non_eeg(raw, montage):
     prep = PrepPipeline(raw_copy, prep_params, montage, random_state=42)
 
     prep.fit()
+    assert prep.ransac_performed
 
     # correct non-eeg channels configured in init
     assert set(prep.ch_names_non_eeg) == set(ch_names_non_eeg)

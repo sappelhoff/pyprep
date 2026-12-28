@@ -4,6 +4,7 @@
 # SPDX-License-Identifier: MIT
 
 import math
+import warnings
 from cmath import sqrt
 
 import numpy as np
@@ -559,28 +560,6 @@ def _filter_design(N_order, amp, freq):
     return kernel
 
 
-def _split_list(mylist, chunk_size):
-    """Split list in chunks.
-
-    Parameters
-    ----------
-    my_list: list
-        list to split.
-    chunk_size: int
-        size of the lists returned.
-
-    Returns
-    -------
-    list
-        list of the chunked lists.
-
-    See: https://stackoverflow.com/a/312466/5201771
-    """
-    return [
-        mylist[offs : offs + chunk_size] for offs in range(0, len(mylist), chunk_size)
-    ]
-
-
 def _verify_free_ram(data, n_samples, n_channels, max_prop=0.95):
     """Check if enough memory is free to run RANSAC with the given parameters.
 
@@ -591,7 +570,7 @@ def _verify_free_ram(data, n_samples, n_channels, max_prop=0.95):
     n_samples : int
         Number of samples to use for computation of RANSAC.
     n_channels : int
-        Number of channels to process per chunk.
+        Number of channels to predict.
     max_prop : float
         The maximum proportion of available memory that RANSAC is allowed to
         use.
@@ -613,4 +592,15 @@ def _verify_free_ram(data, n_samples, n_channels, max_prop=0.95):
             " would be needed. You could close other programs,"
             " downsample the data, or reduce the number"
             " of requested samples."
+        )
+
+
+def _warn_channel_wise(channel_wise, max_chunk_size):
+    """Warn if a deprecated option of RANSAC is given."""
+    if channel_wise is not None or max_chunk_size is not None:
+        warnings.warn(
+            "channel_wise and max_chunk_size have no effect anymore, and will be "
+            "removed in version 0.13.0.",
+            FutureWarning,
+            stacklevel=3,
         )
