@@ -13,11 +13,15 @@ from pyprep.utils import (
     _correlate_arrays,
     _get_random_subset,
     _mat_round,
-    _split_list,
     _verify_free_ram,
+    _warn_channel_wise,
 )
 
 logger = logging.getLogger(__name__)
+
+
+class _TooFewChannelsError(OSError):
+    """Raised if too few channels are left for RANSAC."""
 
 
 def find_bad_by_ransac(
@@ -31,7 +35,7 @@ def find_bad_by_ransac(
     corr_thresh=0.75,
     frac_bad=0.4,
     corr_window_secs=5.0,
-    channel_wise=False,
+    channel_wise=None,
     max_chunk_size=None,
     random_state=None,
     matlab_strict=False,
@@ -60,7 +64,7 @@ def find_bad_by_ransac(
         in `data`.
     chn_pos : np.ndarray
         3-D electrode coordinates for all channels in `data`, in the same order
-        as they appear in `data`.
+        as they appear in `data`, relative to the center of the head.
     exclude : list
         Labels of channels to exclude as signal predictors during RANSAC
         (i.e., channels already flagged as bad by metrics other than HF noise).
@@ -81,21 +85,11 @@ def find_bad_by_ransac(
     corr_window_secs : float | None
         The duration (in seconds) of each RANSAC correlation window. Defaults to
         5 seconds.
-    channel_wise : bool
-        Whether RANSAC should predict signals for chunks of channels over the
-        entire signal length ("channel-wise RANSAC", see `max_chunk_size`
-        parameter). If ``False``, RANSAC will instead predict signals for all
-        channels at once but over a number of smaller time windows instead of
-        over the entire signal length ("window-wise RANSAC"). Channel-wise
-        RANSAC generally has higher RAM demands than window-wise RANSAC
-        (especially if `max_chunk_size` is ``None``), but can be faster on
-        systems with lots of RAM to spare. Defaults to ``False``.
-    max_chunk_size : {int, None} | None
-        The maximum number of channels to predict at once during channel-wise
-        RANSAC. If ``None``, RANSAC will use the largest chunk size that will
-        fit into the available RAM, which may slow down other programs on the
-        host system. If using window-wise RANSAC (the default), this parameter
-        has no effect. Defaults to ``None``.
+    channel_wise, max_chunk_size : None
+        Have no effect.
+
+        .. deprecated:: 0.11.0
+            These parameters will be removed in version 0.13.0.
     random_state : {int, None, np.random.RandomState} | None
         The random seed with which to generate random samples of channels during
         RANSAC. This can be ``None``, an integer, or a
@@ -114,6 +108,12 @@ def find_bad_by_ransac(
         Array of shape (windows, channels) containing the correlations of
         the channels with their predicted RANSAC values for each window.
 
+    Raises
+    ------
+    OSError
+        If a RANSAC sample would have fewer than four channels, or if there are not
+        more good channels than channels in a sample.
+
     References
     ----------
     .. [1] Fischler, M.A., Bolles, R.C. (1981). Random sample consensus: A
@@ -124,6 +124,8 @@ def find_bad_by_ransac(
         Data. NeuroImage, 159, 417-429
 
     """
+    _warn_channel_wise(channel_wise, max_chunk_size)
+
     # Check we find channel positions
     if np.isnan(chn_pos).any():
         raise ValueError(
@@ -142,7 +144,8 @@ def find_bad_by_ransac(
     # Exclude should be the bad channels from other methods
     # That is, identify all bad channels by other means
     good_idx = np.array(
-        [idx for idx, ch in enumerate(complete_chn_labs) if ch not in exclude]
+        [idx for idx, ch in enumerate(complete_chn_labs) if ch not in exclude],
+        dtype=int,
     )
     n_chans_good = good_idx.shape[0]
     chn_pos_good = chn_pos[good_idx, :]
@@ -150,29 +153,25 @@ def find_bad_by_ransac(
     # Check if we have enough remaining channels
     # after exclusion of bad channels
     n_chans = data.shape[0]
-    n_pred_chns = int(np.around(sample_prop * n_chans))
+    round_func = _mat_round if matlab_strict else np.around
+    n_pred_chns = int(round_func(sample_prop * n_chans))
 
     if n_pred_chns <= 3:
-        sample_pct = int(sample_prop * 100)
-        raise OSError(
-            "Too few channels in the original data to reliably perform RANSAC"
-            f"(minimum {int(np.floor(4.0 / sample_prop))} for a sample size "
-            f"of {sample_pct}%)."
+        raise _TooFewChannelsError(
+            "Too few channels in the data to reliably perform RANSAC "
+            f"(a sample of {sample_prop:.0%} of {n_chans} channels has "
+            f"{n_pred_chns} channels, need at least 4)."
         )
     elif n_chans_good < (n_pred_chns + 1):
-        raise OSError(
+        raise _TooFewChannelsError(
             "Too many noisy channels in the data to reliably perform RANSAC "
             f"(only {n_chans_good} good channels remaining, "
             f"need at least {n_pred_chns + 1})."
         )
 
-    # Before running, make sure we have enough memory when using the
-    # smallest possible chunk size
-    if channel_wise:
-        _verify_free_ram(data, n_samples, 1)
-    else:
-        window_size = int(sample_rate * corr_window_secs)
-        _verify_free_ram(data[:, :window_size], n_samples, n_chans_good)
+    # Before running, make sure we have enough memory
+    window_size = int(sample_rate * corr_window_secs)
+    _verify_free_ram(data[:, :window_size], n_samples, n_chans_good)
 
     # Generate random channel picks for each RANSAC sample
     random_ch_picks = []
@@ -204,61 +203,10 @@ def find_bad_by_ransac(
 
     logger.info("Executing RANSAC, this may take a while, so be patient...")
 
-    # If enabled, run window-wise RANSAC
-    if not channel_wise:
-        # Get correlations between actual vs predicted signals for each RANSAC window
-        channel_correlations[:, good_idx] = _ransac_by_window(
-            data, good_idx, interp_mats, win_size, win_count, matlab_strict
-        )
-
-    # Calculate smallest chunk size for each possible chunk count
-    chunk_sizes = []
-    chunk_count = 0
-    for i in range(1, n_chans_good + 1):
-        n_chunks = int(np.ceil(n_chans_good / i))
-        if n_chunks != chunk_count:
-            chunk_count = n_chunks
-            if not max_chunk_size or i <= max_chunk_size:
-                chunk_sizes.append(i)
-
-    chunk_size = chunk_sizes.pop()
-    mem_error = True
-    job = list(range(n_chans_good))
-
-    # If not using window-wise RANSAC, do channel-wise RANSAC
-    while mem_error and channel_wise:
-        try:
-            channel_chunks = _split_list(job, chunk_size)
-            for i, chunk in enumerate(channel_chunks):
-                interp_mats_for_chunk = [mat[chunk, :] for mat in interp_mats]
-                channel_correlations[:, good_idx[chunk]] = _ransac_by_channel(
-                    data[good_idx, :],
-                    interp_mats_for_chunk,
-                    win_size,
-                    win_count,
-                    chunk,
-                    random_ch_picks,
-                    matlab_strict,
-                )
-                if i == 0:
-                    # If it gets here, it means the chunk size is small enough
-                    # to fit in memory, so it is the one we will use throughout.
-                    logger.info(
-                        "Optimal chunk size: %s channels (%s chunks in total)",
-                        chunk_size,
-                        len(channel_chunks),
-                    )
-
-            mem_error = False  # All chunks processed, hurray!
-        except MemoryError:
-            if len(chunk_sizes):
-                chunk_size = chunk_sizes.pop()
-            else:  # pragma: no cover
-                raise MemoryError(
-                    "Not even doing 1 channel at a time the data fits in ram..."
-                    "You could downsample the data or reduce the number of requ"
-                    "ested samples."
-                )
+    # Get correlations between actual vs predicted signals for each RANSAC window
+    channel_correlations[:, good_idx] = _ransac_by_window(
+        data, good_idx, interp_mats, win_size, win_count, matlab_strict
+    )
 
     # Calculate fractions of bad RANSAC windows for each channel
     thresholded_correlations = channel_correlations < corr_thresh
@@ -287,7 +235,8 @@ def _make_interpolation_matrices(random_ch_picks, chn_pos_good):
     random_ch_picks : list of list of int
         A list containing multiple random subsets of currently-good channels.
     chn_pos_good : np.ndarray
-        3-D spatial coordinates of all currently-good channels.
+        3-D spatial coordinates of all currently-good channels, relative to the
+        center of the head.
 
     Returns
     -------
@@ -321,9 +270,7 @@ def _ransac_by_window(
 
     This function calculates RANSAC correlations for each RANSAC window
     individually, requiring RAM equivalent to [channels * sample rate * seconds
-    per RANSAC window] to run. Generally, this method will use less RAM than
-    :func:`_ransac_by_channel`, with the exception of short recordings with high
-    electrode counts.
+    per RANSAC window] to run.
 
     Parameters
     ----------
@@ -410,140 +357,3 @@ def _predict_median_signals(window, interpolation_mats, matlab_strict=False):
         return predictions_per_sample[median_idx, :, :]
     else:
         return np.median(predictions_per_sample, axis=0)
-
-
-def _ransac_by_channel(
-    data,
-    interpolation_mats,
-    win_size,
-    win_count,
-    chans_to_predict,
-    random_ch_picks,
-    matlab_strict,
-):
-    """Calculate correlations of channels with their RANSAC-predicted values.
-
-    This function calculates RANSAC correlations on one (or more) full channels
-    at once, requiring RAM equivalent to [channels per chunk * sample rate *
-    length of recording in seconds] to run. Generally, this method will use
-    more RAM than :func:`_ransac_by_window`, but may be faster for systems with
-    large amounts of RAM.
-
-    Parameters
-    ----------
-    data : np.ndarray
-        A 2-D array containing the EEG signals from all currently-good channels.
-    interpolation_mats : list of np.ndarray
-        A set of channel interpolation matrices, one for each RANSAC sample of
-        channels.
-    win_size : int
-        Number of frames/samples of EEG data in each RANSAC correlation window.
-    win_count: int
-        Number of RANSAC correlation windows.
-    chans_to_predict : list of int
-        Indices of the channels to predict (as they appear in `data`) within the
-        current chunk.
-    random_ch_picks : list of list of int
-        A list containing multiple random subsets of currently-good channels.
-    matlab_strict : bool
-        Whether or not RANSAC should strictly follow MATLAB PREP's internal
-        math, ignoring any improvements made in PyPREP over the original code.
-
-    Returns
-    -------
-    correlations : np.ndarray
-        Correlations of the given channels to their predicted values within each
-        RANSAC window.
-
-    """
-    # Preallocate RANSAC correlation matrix for current chunk
-    chunk_size = len(chans_to_predict)
-    correlations = np.ones((win_count, chunk_size))
-
-    # Get median RANSAC predictions for each channel in the current chunk
-    predicted_chans = _predict_median_signals_channelwise(
-        data=data,
-        interpolation_mats=interpolation_mats,
-        random_ch_picks=random_ch_picks,
-        chunk_size=len(chans_to_predict),
-        matlab_strict=matlab_strict,
-    )
-
-    # Correlate ransac prediction and eeg data
-
-    # For the actual data
-    data_window = data[chans_to_predict, : win_size * win_count]
-    data_window = data_window.reshape(chunk_size, win_count, win_size)
-    data_window = data_window.swapaxes(1, 0)
-
-    # For the ransac predicted eeg
-    pred_window = predicted_chans[:chunk_size, : win_size * win_count]
-    pred_window = pred_window.reshape(chunk_size, win_count, win_size)
-    pred_window = pred_window.swapaxes(1, 0)
-
-    # Perform correlations
-    for k in range(win_count):
-        data_portion = data_window[k, :, :]
-        pred_portion = pred_window[k, :, :]
-        R = _correlate_arrays(data_portion, pred_portion, matlab_strict)
-        correlations[k, :] = R
-
-    return correlations
-
-
-def _predict_median_signals_channelwise(
-    data,
-    interpolation_mats,
-    random_ch_picks,
-    chunk_size,
-    matlab_strict,
-):
-    """Calculate the median RANSAC-predicted signal for a given chunk of channels.
-
-    Parameters
-    ----------
-    data : np.ndarray
-        A 2-D array containing the EEG signals from all currently-good channels.
-    interpolation_mats : list of np.ndarray
-        A set of channel interpolation matrices, one for each RANSAC sample of
-        channels.
-    random_ch_picks : list of list of int
-        A list containing multiple random subsets of currently-good channels.
-    chunk_size : int
-        The number of channels to predict in the current chunk.
-    matlab_strict : bool
-        Whether or not RANSAC should strictly follow MATLAB PREP's internal
-        math, ignoring any improvements made in PyPREP over the original code.
-
-    Returns
-    -------
-    predicted_chans : np.ndarray
-        The median RANSAC-predicted EEG signals for the given chunk of channels.
-
-    """
-    # n_chns, n_timepts = data.shape
-    # 2 next lines should be equivalent but support single channel processing
-    ransac_samples = len(interpolation_mats)
-    n_timepts = data.shape[1]
-
-    # Before running, make sure we have enough memory
-    _verify_free_ram(data, ransac_samples, chunk_size)
-
-    # Memory seems to be fine ...
-    # Make the predictions
-    eeg_predictions = np.zeros((chunk_size, n_timepts, ransac_samples))
-    for sample in range(ransac_samples):
-        # Get the random channels & interpolation matrix for the current sample
-        reconstr_idx = random_ch_picks[sample]
-        interp_mat = interpolation_mats[sample][:, reconstr_idx]
-        # Predict the EEG signals for the current RANSAC sample / channel chunk
-        eeg_predictions[..., sample] = np.matmul(interp_mat, data[reconstr_idx, :])
-
-    # Form median from all predictions
-    if matlab_strict:
-        # Match MATLAB's rounding logic (.5 always rounded up)
-        median_idx = int(_mat_round(ransac_samples / 2.0) - 1)
-        eeg_predictions.sort(axis=-1)
-        return eeg_predictions[:, :, median_idx]
-    else:
-        return np.median(eeg_predictions, axis=-1, overwrite_input=True)

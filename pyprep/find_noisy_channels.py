@@ -7,12 +7,19 @@ import logging
 
 import mne
 import numpy as np
+from mne.bem import _fit_sphere
 from mne.utils import check_random_state
 from scipy import signal
 
-from pyprep.ransac import find_bad_by_ransac
+from pyprep.ransac import _TooFewChannelsError, find_bad_by_ransac
 from pyprep.removeTrend import removeTrend
-from pyprep.utils import _filter_design, _mad, _mat_iqr, _mat_quantile
+from pyprep.utils import (
+    _filter_design,
+    _mad,
+    _mat_iqr,
+    _mat_quantile,
+    _warn_channel_wise,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -213,6 +220,7 @@ class NoisyChannels:
         self.bad_by_dropout = []
         self.bad_by_psd = []
         self.bad_by_ransac = []
+        self.ransac_performed = False  # also if skipped for lack of good channels
 
         # Get original EEG channel names, channel count & samples
         ch_names = np.asarray(self.raw_mne.info["ch_names"])
@@ -349,7 +357,7 @@ class NoisyChannels:
         self,
         *,
         ransac=None,
-        channel_wise=False,
+        channel_wise=None,
         max_chunk_size=None,
         correlation=None,
         reject_by_annotation=None,
@@ -367,23 +375,11 @@ class NoisyChannels:
             detection considerably. If ``None`` (default), then the value at
             instantiation of the ``NoisyChannels`` class is taken (defaults
             to ``True``), else the instantiation value is overwritten.
-        channel_wise : bool
-            Whether RANSAC should predict signals for chunks of channels over the
-            entire signal length ("channel-wise RANSAC", see `max_chunk_size`
-            parameter). If ``False``, RANSAC will instead predict signals for all
-            channels at once but over a number of smaller time windows instead of
-            over the entire signal length ("window-wise RANSAC"). Channel-wise
-            RANSAC generally has higher RAM demands than window-wise RANSAC
-            (especially if `max_chunk_size` is ``None``), but can be faster on
-            systems with lots of RAM to spare. Has no effect if not using RANSAC.
-            Defaults to ``False``.
-        max_chunk_size : {int, None} | None
-            The maximum number of channels to predict at once during
-            channel-wise RANSAC. If ``None``, RANSAC will use the largest chunk
-            size that will fit into the available RAM, which may slow down
-            other programs on the host system. If using window-wise RANSAC
-            (the default) or not using RANSAC at all, this parameter has no
-            effect. Defaults to ``None``.
+        channel_wise, max_chunk_size : None
+            Have no effect.
+
+            .. deprecated:: 0.11.0
+                These parameters will be removed in version 0.13.0.
         correlation : bool | None
             Whether correlation should be used for bad channel detection, in addition
             to the other methods. If ``None`` (default), then the value at
@@ -396,6 +392,8 @@ class NoisyChannels:
             ``reject_by_annotation`` to the ``NoisyChannels`` constructor.
 
         """
+        _warn_channel_wise(channel_wise, max_chunk_size)
+
         # Note: reject_by_annotation is accepted but ignored here - it's applied
         # during __init__ when data is extracted. This parameter exists only for
         # compatibility with ransac_settings dict unpacking.
@@ -430,9 +428,7 @@ class NoisyChannels:
         if not self.matlab_strict:
             self.find_bad_by_PSD()
         if self.ransac:
-            self.find_bad_by_ransac(
-                channel_wise=channel_wise, max_chunk_size=max_chunk_size
-            )
+            self.find_bad_by_ransac()
 
     def find_bad_by_nan_flat(self, flat_threshold=1e-15):
         """Detect channels than contain NaN values or have near-flat signals.
@@ -876,7 +872,7 @@ class NoisyChannels:
         corr_thresh=0.75,
         frac_bad=0.4,
         corr_window_secs=5.0,
-        channel_wise=False,
+        channel_wise=None,
         max_chunk_size=None,
     ):
         """Detect channels that are predicted poorly by other channels.
@@ -898,10 +894,11 @@ class NoisyChannels:
         "bad-by-RANSAC" may vary slightly between calls of this method.
         Additionally, bad channels may vary between different montages given that
         RANSAC's signal predictions are based on the spatial coordinates of each
-        electrode.
+        electrode, relative to the center of the head.
 
         This method is a wrapper for the :func:`~ransac.find_bad_by_ransac`
-        function.
+        function. If too few good channels are left, it logs a warning and sets
+        the ``ransac_performed`` attribute to ``False``.
 
         .. warning:: For optimal performance, RANSAC requires that channels bad by
                      deviation, correlation, and/or dropout have already been
@@ -930,21 +927,11 @@ class NoisyChannels:
         corr_window_secs : float | None
             The duration (in seconds) of each RANSAC correlation window. Defaults
             to 5 seconds.
-        channel_wise : bool
-            Whether RANSAC should predict signals for chunks of channels over the
-            entire signal length ("channel-wise RANSAC", see `max_chunk_size`
-            parameter). If ``False``, RANSAC will instead predict signals for all
-            channels at once but over a number of smaller time windows instead of
-            over the entire signal length ("window-wise RANSAC"). Channel-wise
-            RANSAC generally has higher RAM demands than window-wise RANSAC
-            (especially if `max_chunk_size` is ``None``), but can be faster on
-            systems with lots of RAM to spare. Defaults to ``False``.
-        max_chunk_size : {int, None} | None
-            The maximum number of channels to predict at once during
-            channel-wise RANSAC. If ``None``, RANSAC will use the largest chunk
-            size that will fit into the available RAM, which may slow down
-            other programs on the host system. If using window-wise RANSAC
-            (the default), this parameter has no effect. Defaults to ``None``.
+        channel_wise, max_chunk_size : None
+            Have no effect.
+
+            .. deprecated:: 0.11.0
+                These parameters will be removed in version 0.13.0.
 
         References
         ----------
@@ -959,6 +946,7 @@ class NoisyChannels:
         if self.EEGFiltered is None:
             self.EEGFiltered = self._get_filtered_data()
 
+        _warn_channel_wise(channel_wise, max_chunk_size)
         exclude_from_ransac = (
             self.bad_by_correlation + self.bad_by_deviation + self.bad_by_dropout
         )
@@ -970,24 +958,32 @@ class NoisyChannels:
         else:
             rng = self.random_state
 
-        self.bad_by_ransac, ch_correlations_usable = find_bad_by_ransac(
-            self.EEGFiltered,
-            self.sample_rate,
-            self.ch_names_new,
-            self.raw_mne._get_channel_positions(self.raw_mne.ch_names)[
-                self.usable_idx, :
-            ],
-            exclude_from_ransac,
-            n_samples,
-            sample_prop,
-            corr_thresh,
-            frac_bad,
-            corr_window_secs,
-            channel_wise,
-            max_chunk_size,
-            rng,
-            self.matlab_strict,
-        )
+        chn_pos = self.raw_mne._get_channel_positions(self.raw_mne.ch_names)
+        if not self.matlab_strict:
+            # MNE's coordinates start between the ears, below the center of the head
+            known = ~np.isnan(chn_pos).any(axis=1)
+            chn_pos = chn_pos - _fit_sphere(chn_pos[known])[1]
+
+        try:
+            self.bad_by_ransac, ch_correlations_usable = find_bad_by_ransac(
+                self.EEGFiltered,
+                self.sample_rate,
+                self.ch_names_new,
+                chn_pos[self.usable_idx, :],
+                exclude_from_ransac,
+                n_samples,
+                sample_prop,
+                corr_thresh,
+                frac_bad,
+                corr_window_secs,
+                random_state=rng,
+                matlab_strict=self.matlab_strict,
+            )
+        except _TooFewChannelsError as error:
+            logger.warning(f"Skipping RANSAC. {error}")
+            self.bad_by_ransac, self.ransac_performed = [], False
+            return
+        self.ransac_performed = True
 
         # Reshape correlation matrix to match original channel count
         n_ransac_windows = ch_correlations_usable.shape[0]

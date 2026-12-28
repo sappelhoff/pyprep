@@ -218,6 +218,42 @@ given channel / window, PyPREP defaults to normal Pearson correlation unless
 strict MATLAB equivalence is requested.
 
 
+Electrode positions
+^^^^^^^^^^^^^^^^^^^
+
+The predictions in step 2 depend on the directions of the electrodes as seen from
+the origin of their coordinates. In MNE, this origin lies between the ears, below
+the center of the head. PyPREP therefore defaults to measuring from the center of
+a sphere fitted to the positions of all EEG channels, similar to MNE when it
+interpolates channels.
+
+With ``matlab_strict=True``, PyPREP uses the positions as they are, like MATLAB
+PREP. RANSAC then matches MATLAB PREP if both use the same positions (e.g., from
+the same ``.set`` file). It does not after :meth:`mne.io.Raw.set_montage`, which
+changes the coordinates.
+
+
+Minimum number of channels
+^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+If too few good channels are left for RANSAC, both programs warn and continue
+without it. PyPREP requires at least 4 channels per random subset, and thus at
+least 14 usable channels with the default subset size of 25%, whereas MATLAB PREP
+requires 2 channels per subset. This difference is **not** affected by
+``matlab_strict``.
+
+
+Fraction of bad windows
+^^^^^^^^^^^^^^^^^^^^^^^
+
+In step 6, MATLAB PREP compares the duration of the bad windows with 40% of the
+duration of the whole recording, including the samples at its end that do not
+belong to any window. PyPREP compares the number of bad windows with 40% of the
+number of windows. At some recording lengths, MATLAB PREP therefore needs one more
+bad window to flag a channel. This difference is **not** affected by
+``matlab_strict``.
+
+
 Differences in Robust Referencing
 ---------------------------------
 

@@ -14,8 +14,6 @@ In this example we show how to run the RANSAC of ``pyprep``.
 
 ###############################################################################
 # First we import what we need for this example.
-from time import perf_counter
-
 import mne
 import numpy as np
 from scipy import signal as signal
@@ -80,19 +78,10 @@ raw.set_montage(montage, verbose=False)
 # will be the place where all following methods are performed.
 
 nd = NoisyChannels(raw, random_state=1337)
-nd2 = NoisyChannels(raw, random_state=1337)
 
 ###############################################################################
-# Find all bad channels using channel-wise RANSAC and print a summary
-start_time = perf_counter()
-nd.find_bad_by_ransac(channel_wise=True)
-print("--- %s seconds ---" % (perf_counter() - start_time))
-
-# Repeat channel-wise RANSAC using a single channel at a time. This is slower
-# but needs less memory.
-start_time = perf_counter()
-nd2.find_bad_by_ransac(channel_wise=True, max_chunk_size=1)
-print("--- %s seconds ---" % (perf_counter() - start_time))
+# Find all bad channels using RANSAC.
+nd.find_bad_by_ransac()
 
 ###############################################################################
 # Now the bad channels are saved in `bads` and we can continue processing our
@@ -102,7 +91,3 @@ print("--- %s seconds ---" % (perf_counter() - start_time))
 # Check channels that go bad together by correlation (RANSAC)
 print(nd.bad_by_ransac)
 assert set(bad_ch_names) == set(nd.bad_by_ransac)
-
-# Check that the channel wise RANSAC yields identical results
-print(nd2.bad_by_ransac)
-assert set(bad_ch_names) == set(nd2.bad_by_ransac)

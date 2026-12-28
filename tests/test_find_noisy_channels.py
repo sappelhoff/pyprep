@@ -4,6 +4,7 @@
 # SPDX-License-Identifier: MIT
 
 import logging
+from unittest import mock
 
 import mne
 import numpy as np
@@ -528,43 +529,19 @@ def test_find_bad_by_ransac(raw_tmp):
     # Inserting highly correlated signal in channels 0 through 6 at 30 Hz
     raw_tmp._data[0:6, :] = _generate_signal(30, 30, raw_tmp.times)
 
-    # Run different variations of RANSAC on the same data
-    test_matrix = {
-        # List items represent [matlab_strict, channel_wise, max_chunk_size]
-        "by_window": [False, False, None],
-        "by_channel": [False, True, None],
-        "by_channel_maxchunk": [False, True, 2],
-        "by_window_strict": [True, False, None],
-        "by_channel_strict": [True, True, None],
-    }
-    bads = {}
-    corr = {}
+    corr = []
     raw_tmp.info["bads"] = ["Pz"]
-    for name, args in test_matrix.items():
+    for matlab_strict in (False, True):
         nd = NoisyChannels(
-            raw_tmp, do_detrend=False, random_state=ransac_rng, matlab_strict=args[0]
+            raw_tmp,
+            do_detrend=False,
+            random_state=ransac_rng,
+            matlab_strict=matlab_strict,
         )
-        nd.find_bad_by_ransac(channel_wise=args[1], max_chunk_size=args[2])
-        # Save bad channels and RANSAC correlation matrix for later comparison
-        bads[name] = nd.bad_by_ransac
-        corr[name] = nd._extra_info["bad_by_ransac"]["ransac_correlations"]
-
-    # Test whether all methods detected bad channels properly
-    assert bads["by_window"] == raw_tmp.ch_names[0:6]
-    assert bads["by_channel"] == raw_tmp.ch_names[0:6]
-    assert bads["by_channel_maxchunk"] == raw_tmp.ch_names[0:6]
-    assert bads["by_window_strict"] == raw_tmp.ch_names[0:6]
-    assert bads["by_channel_strict"] == raw_tmp.ch_names[0:6]
-
-    # Make sure non-strict correlation matrices all match
-    assert np.allclose(corr["by_window"], corr["by_channel"])
-    assert np.allclose(corr["by_window"], corr["by_channel_maxchunk"])
-
-    # Make sure MATLAB-strict correlation matrices match
-    assert np.allclose(corr["by_window_strict"], corr["by_channel_strict"])
-
-    # Make sure strict and non-strict matrices differ
-    assert not np.allclose(corr["by_window"], corr["by_window_strict"])
+        nd.find_bad_by_ransac()
+        assert nd.bad_by_ransac == raw_tmp.ch_names[0:6]
+        corr.append(nd._extra_info["bad_by_ransac"]["ransac_correlations"])
+    assert not np.allclose(*corr)
 
     # Ensure that RANSAC doesn't change random state if in MATLAB-strict mode
     rng = np.random.RandomState(ransac_rng)
@@ -613,18 +590,58 @@ def test_find_bad_by_ransac_err(raw_tmp):
     with pytest.raises(TypeError):
         nd.find_bad_by_ransac(n_samples=n_samples)
 
-    # Test IOError when too few good channels for RANSAC sample size
-    n_chans = raw_tmp.get_data().shape[0]
-    nd = NoisyChannels(raw_tmp, do_detrend=False)
-    nd.bad_by_deviation = raw_tmp.info["ch_names"][0 : int(n_chans * 0.8)]
-    with pytest.raises(IOError):
-        nd.find_bad_by_ransac()
 
-    # Test IOError when not enough channels for RANSAC predictions
-    raw_tmp._data[0 : (n_chans - 2), :] = 0  # make all channels flat except 2
+def test_ransac_skipped_with_few_channels(raw_tmp, caplog):
+    """If too few good channels are left, warn and record it in the results."""
     nd = NoisyChannels(raw_tmp, do_detrend=False)
-    with pytest.raises(IOError):
+    nd.find_bad_by_ransac()
+    assert nd.ransac_performed
+    nd.bad_by_ransac = ["Cz"]
+    nd.bad_by_deviation = raw_tmp.ch_names
+    nd.find_bad_by_ransac()
+    assert "Skipping RANSAC. Too many noisy channels" in caplog.text
+    assert not nd.ransac_performed
+    assert nd.bad_by_ransac == []
+
+    raw_tmp._data[:51] = 0  # 13 channels left, 25% of them are 3
+    nd = NoisyChannels(raw_tmp, do_detrend=False)
+    nd.find_bad_by_ransac()
+    assert "Skipping RANSAC. Too few channels" in caplog.text
+    assert not nd.ransac_performed
+
+
+@pytest.mark.parametrize("matlab_strict", [False, True])
+def test_ransac_measures_from_head_center(raw_tmp, matlab_strict):
+    """The origin of the coordinates only matters in MATLAB-strict mode."""
+    raw_tmp._data[0] = 0  # channels that are not used may lack a position
+    positions = np.array([ch["loc"][:3] for ch in raw_tmp.info["chs"]])
+    positions *= 0.095 / np.linalg.norm(positions, axis=1, keepdims=True)
+    positions[0] = np.nan
+    stored = positions + [0, 0, 0.045]
+    for ch, position in zip(raw_tmp.info["chs"], stored, strict=True):
+        ch["loc"][:3] = position
+
+    nd = NoisyChannels(raw_tmp, do_detrend=False, matlab_strict=matlab_strict)
+    with mock.patch(
+        "pyprep.find_noisy_channels.find_bad_by_ransac", wraps=find_bad_by_ransac
+    ) as ransac:
         nd.find_bad_by_ransac()
+    expected = stored if matlab_strict else positions
+    np.testing.assert_allclose(ransac.call_args.args[3], expected[1:], atol=1e-5)
+
+
+@pytest.mark.parametrize("matlab_strict, sample_size", [(False, 4), (True, 5)])
+def test_ransac_sample_size_rounding(raw_tmp, matlab_strict, sample_size):
+    """25% of 18 channels are 5 channels in MATLAB, and 4 in Python."""
+    raw_tmp.pick(raw_tmp.ch_names[:18])
+    corrs = []
+    for sample_prop in (0.25, sample_size / 18):
+        nd = NoisyChannels(
+            raw_tmp, do_detrend=False, random_state=1, matlab_strict=matlab_strict
+        )
+        nd.find_bad_by_ransac(sample_prop=sample_prop)
+        corrs.append(nd._extra_info["bad_by_ransac"]["ransac_correlations"])
+    np.testing.assert_array_equal(*corrs)
 
 
 # Tests for reject_by_annotation functionality
