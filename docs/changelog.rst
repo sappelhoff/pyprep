@@ -61,6 +61,8 @@ Bug
 API
 ~~~
 - The arguments ``channel_wise`` and ``max_chunk_size`` are deprecated and have no effect anymore. RANSAC now always predicts all channels at once in short time windows, which was at least as fast in our tests and usually needed less memory. Results change by rounding errors only, by `Stefan Appelhoff`_ (:gh:`246`)
+- :class:`~pyprep.Reference` and :class:`~pyprep.PrepPipeline` now leave out of the reference and interpolate channels that are flat for a while (dropouts, in more than 1% of the one-second windows) or almost dead (less than 1% of the median channel amplitude) in the original recording, unless ``matlab_strict=True``. Previously, re-referencing wrote the inverted reference into them, after which they could look normal. In addition, line-noise removal no longer writes a signal into dropouts. Gaps shorter than about 4 seconds are still not found, because the high-pass filter smears the signal around them into the gap. A recording in which all channels pause for a while can now cause an error, by `Stefan Appelhoff`_ (:gh:`83`, :gh:`97`, :gh:`247`)
+- :class:`~pyprep.Reference` and :class:`~pyprep.PrepPipeline` now warn if more than half of the EEG channels are interpolated, and explain the error if fewer than two are left for the interpolation, by `Stefan Appelhoff`_ (:gh:`247`)
 
 Doc
 ~~~

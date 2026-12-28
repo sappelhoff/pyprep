@@ -441,3 +441,51 @@ def test_channel_wise_is_deprecated(raw_clean):
     with pytest.warns(FutureWarning, match="no effect anymore") as record:
         Reference(raw_clean, params, channel_wise=False)
     assert [warning.filename for warning in record] == [__file__]
+
+
+@pytest.mark.usefixtures("raw_clean")
+def test_almost_dead_channel_is_treated_like_flat(raw_clean):
+    """An almost dead channel is reported, and does not influence the others."""
+    raw = raw_clean.copy().crop(0, 20)
+    dead = raw.ch_names.index("Cz")
+    # Very different amplitudes keep the z-score of the dead channel above -5
+    raw._data[::3] *= 2
+    # Its neighbor has to be interpolated in the rounds
+    raw._data[raw.ch_names.index("C1")] *= 30
+    params = {"ref_chs": raw.ch_names, "reref_chs": raw.ch_names}
+
+    references = []
+    for scale in (1e-3, 0):
+        raw_tmp = raw.copy()
+        raw_tmp._data[dead] *= scale
+        reference = Reference(raw_tmp, params, random_state=42)
+        references.append(reference.perform_reference())
+    weak, flat = references
+
+    zscores = weak._extra_info["initial_bad"]["bad_by_deviation"][
+        "robust_channel_deviations"
+    ]
+    assert zscores[dead] > -5
+    assert "Cz" in weak.noisy_channels_original["bad_by_deviation"]
+    assert "Cz" in weak.noisy_channels_original["bad_all"]
+    assert "C1" in weak.noisy_channels["bad_by_deviation"]
+    assert set(weak.interpolated_channels) == set(flat.interpolated_channels)
+    np.testing.assert_allclose(
+        weak.reference_signal, flat.reference_signal, rtol=0, atol=1e-12
+    )
+    np.testing.assert_allclose(weak.EEG, flat.EEG, rtol=0, atol=1e-12)
+
+
+def test_many_bad_channels(raw_clean):
+    """Warn if most channels are interpolated, and stop if only one is good."""
+    ch_names = raw_clean.ch_names
+    params = {"ref_chs": ch_names, "reref_chs": ch_names}
+    with mock.patch("pyprep.NoisyChannels.find_all_bads"):
+        reference = Reference(raw_clean, params, ransac=False)
+        reference.perform_reference(interpolate_bads=False)
+        reference.raw.info["bads"] = ch_names[1:]
+        with (
+            pytest.warns(UserWarning, match="63 of 64 EEG channels are bad"),
+            pytest.raises(ValueError, match="Fewer than two EEG channels are good"),
+        ):
+            reference.interpolate_bads()

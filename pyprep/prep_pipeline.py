@@ -12,7 +12,7 @@ from mne.utils import check_random_state
 
 from pyprep.reference import Reference
 from pyprep.removeTrend import _filter_slices, removeTrend
-from pyprep.utils import _warn_channel_wise
+from pyprep.utils import _find_dropouts, _warn_channel_wise
 
 
 class PrepPipeline:
@@ -111,7 +111,8 @@ class PrepPipeline:
         Detailed bad channels in each criteria just after interpolation.
     bad_before_interpolation : list
         bad channels after robust reference but before interpolation, including
-        those that were flat or bad by SNR in the original recording
+        those that were flat, almost dead, or bad by SNR or dropout in the original
+        recording
     EEG_before_interpolation : np.ndarray
         EEG data in uV before the interpolation
     reference_before_interpolation : np.ndarray
@@ -315,6 +316,10 @@ class PrepPipeline:
                     UserWarning,
                     stacklevel=2,
                 )
+        if not self.matlab_strict:
+            # A signal written into flat stretches would hide them from detection
+            dropouts = _find_dropouts(self.EEG_raw, self.sfreq)
+            self.EEG[dropouts] = self.EEG_raw[dropouts]
         self.raw_eeg._data = self.EEG
         self._line_noise_removed = True
 
