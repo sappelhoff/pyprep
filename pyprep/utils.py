@@ -26,97 +26,60 @@ def _set_diff(list1, list2):
 
 
 def _mat_round(x):
-    """Round a number to the nearest whole number.
-
-    Parameters
-    ----------
-    x : float
-        The number to round.
-
-    Returns
-    -------
-    rounded : float
-        The input value, rounded to the nearest whole number.
-
-    Notes
-    -----
-    MATLAB rounds all numbers ending in .5 up to the nearest integer, whereas
-    Python (and Numpy) rounds them to the nearest even number. This function
-    mimics MATLAB's behaviour.
-    """
+    """Round to the nearest whole number, and halves up like MATLAB."""
     return np.ceil(x) if x % 1 >= 0.5 else np.floor(x)
 
 
 def _mat_quantile(arr, q, axis=None):
-    """Calculate the numeric value at quantile (`q`) for a given distribution.
+    """Calculate a quantile like MATLAB, ignoring NaN.
+
+    NumPy treats the values as the whole population, and MATLAB as a sample.
 
     Parameters
     ----------
     arr : np.ndarray
-        Input array containing samples from the distribution to summarize. Must
-        be either a 1-D or 2-D array.
+        A 1-D or 2-D array.
     q : float
-        The quantile to calculate for the input data. Must be between 0 and 1,
-        inclusive.
-    axis : {int, tuple of int, None} | None
-        Axis along which quantile values should be calculated. Defaults to
-        calculating the value at the given quantile for the entire array.
+        The quantile, between 0 and 1.
+    axis : int | None
+        The axis to calculate the quantile along. If ``None`` (default), the whole array
+        is used.
 
     Returns
     -------
-    quantile : scalar or np.ndarray
-        If no axis is specified, returns the value at quantile (q) for the full
-        input array as a single numeric value. Otherwise, returns an
-        ``np.ndarray`` containing the values at quantile (q) for each row along
-        the specified axis.
-
-    Notes
-    -----
-    MATLAB calculates quantiles using different logic than Numpy: Numpy treats
-    the provided values as a whole population, whereas MATLAB treats them as a
-    sample from a population of unknown size and adjusts quantiles accordingly.
-    This function mimics MATLAB's logic to produce identical results.
-
+    quantile : float | np.ndarray
+        The quantile(s).
     """
-    # Sort the array in ascending order along the given axis (any NaNs go to the end)
-    # Return NaN if array is empty.
     if len(arr) == 0:
         return np.nan
     arr_sorted = np.sort(arr, axis=axis)
 
-    # Ensure array is either 1D or 2D
     if arr_sorted.ndim > 2:
         raise ValueError(
             "Only 1D and 2D arrays are supported "
             f"(input has {arr_sorted.ndim} dimensions)"
         )
 
-    # Reshape data into a 2D array with the shape (num_axes, data_per_axis)
     if axis is None:
         arr_sorted = arr_sorted.reshape(-1, 1)
     else:
         arr_sorted = np.moveaxis(arr_sorted, axis, 0)
 
-    # Initialize quantile array with values for non-usable (n < 2) axes.
-    # Sets quantile to only non-NaN value if n == 1, or NaN if n == 0
+    # The only value if there is one, and NaN if there is none
     quantiles = arr_sorted[0, :]
 
-    # Get counts of non-NaN values for each axis and determine which have n > 1
     n = np.sum(np.isfinite(arr_sorted), axis=0)
     n_usable = n[n > 1]
 
     if np.any(n > 1):
-        # Calculate MATLAB-style sample-adjusted quantile values
+        # MATLAB adjusts the quantile to the size of the sample
         q = np.asarray(q, dtype=np.float64)
         q_adj = ((q - 0.5) * n_usable / (n_usable - 1)) + 0.5
 
-        # Get the exact (float) index position of the quantile for each usable axis, as
-        # well as the indices of the values below and above it (if not a whole number)
         exact_idx = (n_usable - 1) * np.clip(q_adj, 0, 1)
         pre_idx = np.floor(exact_idx).astype(np.int32)
         post_idx = np.ceil(exact_idx).astype(np.int32)
 
-        # Interpolate exact quantile values for each usable axis
         axis_idx = np.arange(len(n))[n > 1]
         pre = arr_sorted[pre_idx, axis_idx]
         post = arr_sorted[post_idx, axis_idx]
@@ -126,66 +89,34 @@ def _mat_quantile(arr, q, axis=None):
 
 
 def _mat_iqr(arr, axis=None):
-    """Calculate the inter-quartile range (IQR) for a given distribution.
-
-    Parameters
-    ----------
-    arr : np.ndarray
-        Input array containing samples from the distribution to summarize.
-    axis : {int, tuple of int, None} | None
-        Axis along which IQRs should be calculated. Defaults to calculating the
-        IQR for the entire array.
-
-    Returns
-    -------
-    iqr : scalar or np.ndarray
-        If no axis is specified, returns the IQR for the full input array as a
-        single numeric value. Otherwise, returns an ``np.ndarray`` containing
-        the IQRs for each row along the specified axis.
-
-    Notes
-    -----
-    See notes for :func:`utils._mat_quantile`.
-
-    """
+    """Calculate the interquartile range like MATLAB, see :func:`_mat_quantile`."""
     return _mat_quantile(arr, 0.75, axis) - _mat_quantile(arr, 0.25, axis)
 
 
 def _eeglab_create_highpass(cutoff, srate):
-    """Create a high-pass FIR filter using Hamming windows.
+    """Create the high-pass FIR filter of EEGLAB's ``pop_eegfiltnew``.
 
     Parameters
     ----------
     cutoff : float
-        The lower pass-band edge of the filter, in Hz.
+        The lower pass-band edge in Hz.
     srate : float
-        The sampling rate of the EEG signal, in Hz.
+        The sampling rate in Hz.
 
     Returns
     -------
     filter : np.ndarray
-        A 1-dimensional array of FIR filter coefficients.
-
-    Notes
-    -----
-    In MATLAB PREP, the internal ``removeTrend`` function uses EEGLAB's
-    ``pop_eegfiltnew`` to high-pass the EEG data to remove slow drifts.
-    Because MNE's ``mne.filter.filter_data`` and EEGLAB's ``pop_eegfiltnew``
-    calculate filter parameters slightly differently, this function is
-    used to precisely match EEGLAB & MATLAB PREP's filtering method.
-
+        The filter coefficients.
     """
     TRANSITION_WIDTH_RATIO = 0.25
     HAMMING_CONSTANT = 3.3  # note: not entirely clear what this represents
 
-    # Calculate parameters for constructing filter
     trans_bandwidth = cutoff if cutoff < 2 else cutoff * TRANSITION_WIDTH_RATIO
     order = HAMMING_CONSTANT / (trans_bandwidth / srate)
     order = int(np.ceil(order / 2) * 2)  # ensure order is even
     stop = cutoff - trans_bandwidth
     transition = (stop + cutoff) / srate
 
-    # Generate highpass filter
     N = order + 1
     filt = np.zeros(N)
     filt[N // 2] = 1
@@ -194,40 +125,32 @@ def _eeglab_create_highpass(cutoff, srate):
 
 
 def _eeglab_fir_filter(data, filt):
-    """Apply an FIR filter to a 2-D array of EEG data.
+    """Apply an FIR filter like EEGLAB's ``firfilt`` does for continuous data.
 
     Parameters
     ----------
-    data : np.ndarray
-        A 2-D array of EEG data to filter.
+    data : np.ndarray, shape(channels, times)
+        The EEG data.
     filt : np.ndarray
-        A 1-D array of FIR filter coefficients.
+        The filter coefficients.
 
     Returns
     -------
-    filtered : np.ndarray
-        A 2-D array of FIR-filtered EEG data.
-
-    Notes
-    -----
-    Produces identical output to EEGLAB's ``firfilt`` function (for non-epoched
-    data). For internal use within :mod:`pyprep.removeTrend`.
-
+    filtered : np.ndarray, shape(channels, times)
+        The filtered data.
     """
-    # Initialize parameters for FIR filtering
     frames_per_window = 2000
     group_delay = int((len(filt) - 1) / 2)
     n_samples = data.shape[1]
     n_windows = int(np.ceil((n_samples - group_delay) / frames_per_window))
     pad_len = min(group_delay, n_samples)
 
-    # Prepare initial state of filter, using padding at start of data
+    # Pad the start with the first sample
     start_pad_idx = np.zeros(pad_len, dtype=np.uint)
     start_padded = np.concatenate((data[:, start_pad_idx], data[:, :pad_len]), axis=1)
     zi_init = lfilter_zi(filt, 1) * np.take(start_padded, [0], axis=0)
     _, zi = lfilter(filt, 1, start_padded, axis=1, zi=zi_init)
 
-    # Iterate over windows of signal, filtering in chunks
     out = np.zeros_like(data)
     for w in range(n_windows):
         start = group_delay + w * frames_per_window
@@ -238,7 +161,7 @@ def _eeglab_fir_filter(data, filt):
             filt, 1, data[:, start:end], axis=1, zi=zi
         )
 
-    # Finish filtering data, using padding at end to calculate final values
+    # Pad the end with the last sample
     end_pad_idx = np.zeros(pad_len, dtype=np.uint) + (n_samples - 1)
     end, _ = lfilter(filt, 1, data[:, end_pad_idx], axis=1, zi=zi)
     out[:, (n_samples - pad_len) :] = end[:, (group_delay - pad_len) :]
@@ -247,36 +170,29 @@ def _eeglab_fir_filter(data, filt):
 
 
 def _eeglab_calc_g(pos_from, pos_to, stiffness=4, num_lterms=7):
-    """Calculate spherical spline g function between points on a sphere.
+    """Calculate the spline function like ``computeg`` in EEGLAB's ``eeg_interp.m``.
 
     Parameters
     ----------
-    pos_from : np.ndarray of float, shape(n_good_sensors, 3)
+    pos_from : np.ndarray, shape(n_from, 3)
         The electrode positions to interpolate from.
-    pos_to : np.ndarray of float, shape(n_bad_sensors, 3)
+    pos_to : np.ndarray, shape(n_to, 3)
         The electrode positions to interpolate.
     stiffness : float
-        Stiffness of the spline.
+        The stiffness of the spline.
     num_lterms : int
-        Number of Legendre terms to evaluate.
+        The number of Legendre terms.
 
     Returns
     -------
-    G : np.ndarray of float, shape(n_channels, n_channels)
-        The G matrix.
-
-    Notes
-    -----
-    Produces identical output to the private ``computeg`` function in EEGLAB's
-    ``eeg_interp.m``.
-
+    G : np.ndarray, shape(n_to, n_from)
+        The values of the function.
     """
     # https://github.com/sccn/eeglab/blob/167dfc8/functions/popfunc/eeg_interp.m#L347
 
     n_to = pos_to.shape[0]
     n_from = pos_from.shape[0]
 
-    # Calculate the Euclidian distances between the 'to' and 'from' electrodes
     dxyz = []
     for i in range(0, 3):
         d1 = np.repeat(pos_to[:, i], n_from).reshape((n_to, n_from))
@@ -284,10 +200,9 @@ def _eeglab_calc_g(pos_from, pos_to, stiffness=4, num_lterms=7):
         dxyz.append((d1 - d2) ** 2)
     elec_dists = np.sqrt(sum(dxyz))
 
-    # Subtract all the Euclidian electrode distances from 1 (why?)
+    # Not the cosine of the angle, see https://github.com/sccn/eeglab/issues/500
     EI = np.ones([n_to, n_from]) - elec_dists
 
-    # Calculate Legendre coefficients for the given degree and stiffness
     factors = [0]
     for n in range(1, num_lterms + 1):
         f = (2 * n + 1) / (n**stiffness * (n + 1) ** stiffness * 4 * np.pi)
@@ -297,71 +212,41 @@ def _eeglab_calc_g(pos_from, pos_to, stiffness=4, num_lterms=7):
 
 
 def _eeglab_interpolate(data, pos_from, pos_to):
-    """Interpolate bad channels using EEGLAB's custom method.
+    """Interpolate like ``spheric_spline`` in EEGLAB's ``eeg_interp.m``.
 
     Parameters
     ----------
-    data : np.ndarray
-        A 2-D array containing signals from currently-good EEG channels with
-        which to interpolate signals for bad channels.
-    pos_from : np.ndarray of float, shape(n_good_sensors, 3)
-        The electrode positions to interpolate from.
-    pos_to : np.ndarray of float, shape(n_bad_sensors, 3)
-        The electrode positions to interpolate.
+    data : np.ndarray, shape(n_from, times)
+        The signals of the good channels.
+    pos_from : np.ndarray, shape(n_from, 3)
+        The positions of the good channels.
+    pos_to : np.ndarray, shape(n_to, 3)
+        The positions of the bad channels.
 
     Returns
     -------
-    interpolated : np.ndarray
-        The interpolated signals for all bad channels.
-
-    Notes
-    -----
-    Produces identical output to the private ``spheric_spline`` function in
-    EEGLAB's ``eeg_interp.m`` (with minor rounding errors).
-
+    interpolated : np.ndarray, shape(n_to, times)
+        The signals of the bad channels.
     """
     # https://github.com/sccn/eeglab/blob/167dfc8/functions/popfunc/eeg_interp.m#L314
 
-    # Calculate G for distances between good electrodes + between goods & bads
     G_from = _eeglab_calc_g(pos_from, pos_from)
     G_to_from = _eeglab_calc_g(pos_from, pos_to)
 
-    # Get average reference signal for all good channels and subtract from data
     avg_ref = np.mean(data, axis=0)
     data_tmp = data - avg_ref
 
-    # Calculate interpolation matrix from electrode locations
     pad_ones = np.ones((1, pos_from.shape[0]))
     C_inv = linalg.pinv(np.vstack([G_from, pad_ones]))
     interp_mat = np.matmul(G_to_from, C_inv[:, :-1])
 
-    # Interpolate bad channels and add average good reference to them
     interpolated = np.matmul(interp_mat, data_tmp) + avg_ref
 
     return interpolated
 
 
 def _eeglab_interpolate_bads(raw):
-    """Interpolate bad channels using EEGLAB's custom method.
-
-    This method modifies the provided Raw object in place.
-
-    Parameters
-    ----------
-    raw : mne.io.Raw
-        An MNE Raw object for which channels marked as "bad" should be
-        interpolated.
-
-    Notes
-    -----
-    Produces identical results as EEGLAB's ``eeg_interp`` function when using
-    the default spheric spline method (with minor rounding errors). This method
-    appears to be loosely based on the same general Perrin et al. (1989) method
-    as MNE's interpolation, but there are several quirks with the implementation
-    that cause it to produce fairly different numbers.
-
-    """
-    # Get the indices of good and bad EEG channels
+    """Interpolate the bad EEG channels in place, like EEGLAB's ``eeg_interp``."""
     eeg_chans = np.array(
         [idx for idx, typ in enumerate(raw.get_channel_types()) if typ == "eeg"]
     )
@@ -374,48 +259,38 @@ def _eeglab_interpolate_bads(raw):
     )
     bad_idx = sorted(_set_diff(eeg_chans, good_idx))
 
-    # Get the spatial coordinates of the good and bad electrodes
     elec_pos = raw._get_channel_positions(picks=eeg_chans)
     pos_good = elec_pos[good_idx, :].copy()
     pos_bad = elec_pos[bad_idx, :].copy()
     _normalize_vectors(pos_good)
     _normalize_vectors(pos_bad)
 
-    # Interpolate bad channels
     interp = _eeglab_interpolate(raw.get_data()[good_idx, :], pos_good, pos_bad)
     raw._data[bad_idx, :] = interp
 
-    # Clear all bad EEG channels
     eeg_bad_names = [raw.info["ch_names"][i] for i in bad_idx]
     bads_non_eeg = _set_diff(raw.info["bads"], eeg_bad_names)
     raw.info["bads"] = bads_non_eeg
 
 
 def _get_random_subset(x, size, rand_state):
-    """Get a random subset of items from a list or array, without replacement.
+    """Draw items without replacement, like ``randsample`` in MATLAB PREP.
+
+    The same seed gives the same items in both programs.
 
     Parameters
     ----------
-    x : list or np.ndarray
-        One-dimensional array of items to sample from.
+    x : list | np.ndarray
+        The items.
     size : int
-        The number of items to sample. Must be less than the number of input
-        items.
+        The number of items to draw.
     rand_state : np.random.RandomState
-        A random state object to use for random number generation.
+        The random number generator.
 
     Returns
     -------
     sample : list
-        A random subset of the input items.
-
-    Notes
-    -----
-    This function generates random subsets identical to the internal
-    ``randsample`` function in MATLAB PREP's ``findNoisyChannels.m``, allowing
-    the same random seed to produce identical results across both PyPREP and
-    MATLAB PREP.
-
+        The drawn items.
     """
     sample = []
     remaining = list(x)
@@ -427,44 +302,20 @@ def _get_random_subset(x, size, rand_state):
 
 
 def _correlate_arrays(a, b, matlab_strict=False):
-    """Calculate correlations between two equally-sized 2-D arrays of EEG data.
-
-    Both input arrays must be in the shape (channels, samples).
+    """Correlate the rows of two arrays.
 
     Parameters
     ----------
-    a : np.ndarray
-        A 2-D array to correlate with `a`.
-    b : np.ndarray
-        A 2-D array to correlate with `b`.
+    a, b : np.ndarray, shape(channels, times)
+        The arrays.
     matlab_strict : bool
-        Whether or not correlations should be calculated identically to MATLAB
-        PREP (i.e., without mean subtraction) instead of by traditional Pearson
-        product-moment correlation (see Notes for details). Defaults to
-        ``False`` (Pearson correlation).
+        Whether to correlate like MATLAB PREP, without subtracting the means. Defaults
+        to ``False`` (Pearson correlation).
 
     Returns
     -------
-    correlations : np.ndarray
-        A one-dimensional array containing the correlations of the two input arrays
-        along the second axis.
-
-    Notes
-    -----
-    In MATLAB PREP, RANSAC channel predictions are correlated with actual data
-    using a non-standard method: essentially, it uses the standard Pearson
-    correlation formula but without subtracting the channel means from each channel
-    before calculating sums of squares, i.e.,::
-
-       SSa = np.sum(a ** 2)
-       SSb = np.sum(b ** 2)
-       correlation = np.sum(a * b) / (np.sqrt(SSa) * np.sqrt(SSb))
-
-    Because EEG data is roughly mean-centered to begin with, this produces similar
-    values to normal Pearson correlation. However, to avoid making any assumptions
-    about the signal for any given channel/window, PyPREP defaults to normal
-    Pearson correlation unless strict MATLAB equivalence is requested.
-
+    correlations : np.ndarray, shape(channels,)
+        The correlations.
     """
     if matlab_strict:
         SSa = np.sum(a**2, axis=1)
@@ -479,30 +330,21 @@ def _correlate_arrays(a, b, matlab_strict=False):
 def _mad(x, axis=None):
     """Calculate the median absolute deviation from the median (MAD).
 
-    This is a direct NumPy implementation that is numerically identical to
-    :func:`scipy.stats.median_abs_deviation` with its default ``scale=1`` and
-    ``nan_policy="propagate"`` (i.e. any ``NaN`` along ``axis`` propagates to
-    the output). It is used in place of the SciPy function because the latter
-    performs per-call input validation and a full ``NaN`` scan of the input,
-    which is a measurable overhead when the MAD is computed repeatedly inside
-    the windowed loop of
-    :meth:`~pyprep.NoisyChannels.find_bad_by_correlation`.
+    The results are identical to :func:`scipy.stats.median_abs_deviation`, which is
+    slower because it validates its input in each call.
 
     Parameters
     ----------
     x : np.ndarray
-        A numeric array to summarize.
+        The values.
     axis : int | None
-        Axis along which the MAD is calculated. If ``None``, the MAD is
-        calculated over the flattened array. Defaults to ``None``.
+        The axis to calculate the MAD along. If ``None`` (default), the whole array is
+        used.
 
     Returns
     -------
-    mad : scalar | np.ndarray
-        If ``axis`` is ``None``, the MAD of the full array as a single value.
-        Otherwise, an :class:`~numpy.ndarray` with the MAD for each slice along
-        the specified axis.
-
+    mad : float | np.ndarray
+        The MAD(s), or NaN where the input contains any.
     """
     x = np.asarray(x)
     median = np.median(x, axis=axis, keepdims=True)
@@ -510,22 +352,21 @@ def _mad(x, axis=None):
 
 
 def _filter_design(N_order, amp, freq):
-    """Create FIR low-pass filter for EEG data using frequency sampling method.
+    """Create the low-pass FIR filter of MATLAB PREP with frequency sampling.
 
     Parameters
     ----------
     N_order : int
-        Order of the filter.
-    amp : list of int
-        Amplitude vector for the frequencies.
-    freq : list of int
-        Frequency vector for which amplitude can be either 0 or 1.
+        The order of the filter.
+    amp : np.ndarray
+        The amplitudes (0 or 1) at the frequencies.
+    freq : np.ndarray
+        The frequencies, as fractions of the Nyquist frequency.
 
     Returns
     -------
     kernel : np.ndarray
-        Filter kernel.
-
+        The filter coefficients.
     """
     nfft = np.maximum(512, 2 ** (np.ceil(math.log(100) / math.log(2))))
     bins = np.floor(np.multiply(nfft, freq) + 0.5)  # MATLAB rounds halves up
@@ -562,26 +403,18 @@ def _filter_design(N_order, amp, freq):
 
 
 def _verify_free_ram(data, n_samples, n_channels, max_prop=0.95):
-    """Check if enough memory is free to run RANSAC with the given parameters.
+    """Raise a MemoryError if RANSAC needs more memory than there is.
 
     Parameters
     ----------
-    data : np.ndarray
-        2-D EEG data
+    data : np.ndarray, shape(channels, times)
+        The EEG data of one window.
     n_samples : int
-        Number of samples to use for computation of RANSAC.
+        The number of RANSAC samples.
     n_channels : int
-        Number of channels to predict.
+        The number of channels to predict.
     max_prop : float
-        The maximum proportion of available memory that RANSAC is allowed to
-        use.
-
-    Raises
-    ------
-    MemoryError
-        If insufficient free memory to perform RANSAC with the given data and
-        parameters.
-
+        The fraction of the free memory that RANSAC may use.
     """
     available_gb = virtual_memory().available * 1e-9 * max_prop
     needed_gb = (data[0, :].nbytes * 1e-9) * n_samples * n_channels

@@ -20,34 +20,25 @@ def _as_level(level):
 
 
 def set_log_level(level, return_old_level=False):
-    """Change the level of the ``pyprep`` logger, leaving its handlers alone.
-
-    Use this rather than :func:`pyprep.setup_logging` to turn the package up or
-    down: :func:`pyprep.setup_logging` also decides *where* the records go, so
-    calling it again just to change the level would reset the stream, the format,
-    and the propagation that an application had chosen.
+    """Set the level of the ``pyprep`` logger, without changing where the records go.
 
     Parameters
     ----------
     level : int | str
-        Level for the ``pyprep`` logger, either a name (e.g. ``"debug"``,
-        ``"WARNING"``) or a stdlib constant such as :data:`logging.DEBUG`. Names
-        are case-insensitive, as in :func:`mne.set_log_level`.
+        A name in any case (e.g., ``"info"``), or a constant such as
+        :data:`logging.INFO`.
     return_old_level : bool
-        Whether to return the level the logger had before this call, so that a
-        caller can put it back afterwards. Defaults to ``False``.
+        Whether to return the previous level. Defaults to ``False``.
 
     Returns
     -------
     old_level : int | None
-        The previous level of the ``pyprep`` logger if ``return_old_level`` is
-        ``True``, and ``None`` otherwise.
+        The previous level, if ``return_old_level`` is ``True``.
 
     Notes
     -----
-    This cannot make records appear on its own. Until :func:`pyprep.setup_logging`
-    has run, or the application has configured a logger that this one propagates
-    to, there is no handler to write them.
+    Records below ``"WARNING"`` need a handler to be shown: call
+    :func:`pyprep.setup_logging`, or configure logging in your application.
     """
     logger = logging.getLogger(LOGGER_NAME)
     old_level = logger.level
@@ -57,51 +48,33 @@ def set_log_level(level, return_old_level=False):
 
 
 def setup_logging(level="info", *, stream=None, fmt=DEFAULT_FORMAT):
-    """Send pyprep's log records to a stream, at the given level.
+    """Show the log records of pyprep.
 
-    If your application already routes logging somewhere of its own, do not call
-    this at all. The records will reach your handlers by propagation, and
-    :func:`pyprep.set_log_level` is there if you want the ``"INFO"`` ones too.
+    Do not call this if your application configures logging itself: it receives the
+    records of pyprep anyway. Use :func:`pyprep.set_log_level` to choose their level.
 
     Parameters
     ----------
     level : int | str
-        Level for the ``pyprep`` logger, either a name (e.g. ``"debug"``,
-        ``"WARNING"``) or a stdlib constant such as :data:`logging.DEBUG`. Names
-        are case-insensitive, as in :func:`mne.set_log_level`. Defaults to
+        A name in any case, or a constant such as :data:`logging.INFO`. Defaults to
         ``"info"``.
     stream : file-like | None
-        Destination for pyprep's handler. ``None`` means :data:`sys.stdout`.
+        Where to write the records. If ``None`` (default), :data:`sys.stdout`.
     fmt : str
-        Format string for the handler, in the style of :class:`logging.Formatter`.
-        Defaults to ``pyprep._logging.DEFAULT_FORMAT``, which prefixes each
-        record with a timestamp, its level, and the name of the logger it came
-        from.
+        The format of the records, see :class:`logging.Formatter`. By default, they
+        start with the time, the level, and the name of the logger.
 
     Returns
     -------
     logger : logging.Logger
-        The configured ``pyprep`` logger.
-
-    Notes
-    -----
-    To hand the output back afterwards, drop the handler again and let the
-    records propagate::
-
-        logger = logging.getLogger("pyprep")
-        logger.handlers.clear()
-        logger.propagate = True
-
-    Clearing the handlers also removes any that the application attached to
-    this logger itself.
+        The ``pyprep`` logger. It does not propagate records to other loggers anymore.
+        To undo this, clear its ``handlers`` and set ``propagate`` to ``True``.
     """
     logger = logging.getLogger(LOGGER_NAME)
     logger.setLevel(_as_level(level))
 
-    # Repeated calls swap our handler out instead of stacking a new one on top. The
-    # marker subclass is what makes ours identifiable: a plain isinstance check
-    # against logging.StreamHandler would also match a FileHandler that the
-    # application attached to this logger, and we would remove and close it.
+    # Replace our own handler instead of adding a second one, and leave handlers
+    # alone that the application attached, such as a FileHandler.
     for handler in [h for h in logger.handlers if isinstance(h, _StreamHandler)]:
         logger.removeHandler(handler)
         handler.close()

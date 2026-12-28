@@ -6,8 +6,6 @@
 API Documentation
 =================
 
-Here we list the Application Programming Interface (API) for pyprep.
-
 The :class:`~pyprep.NoisyChannels` class
 ----------------------------------------
 
@@ -51,38 +49,22 @@ The :mod:`~pyprep.ransac` module
 Logging
 =======
 
-pyprep logs through the standard :mod:`logging` module, on a logger named
-``pyprep``, and — like any well-behaved library — configures nothing on import.
-It is quiet, but not silent: with no configuration at all, warnings and errors
-still reach :data:`sys.stderr`, because Python falls back to
-:data:`logging.lastResort` when no handler is found. ``"INFO"`` records, which
-is where the pipeline reports what it decided, are hidden until you ask for
-them.
-
-There are two ways to ask. Interactively, :func:`~pyprep.setup_logging`
-attaches a handler to the ``pyprep`` logger and stops those records from
-propagating any further, so they are not printed twice:
+pyprep uses the standard :mod:`logging` module, with a logger named ``pyprep``. By
+default, only warnings and errors are shown. To see what the pipeline decides, call:
 
 .. code-block:: python
 
-   import pyprep
-
    pyprep.setup_logging("info")
 
-In an application that already routes logging somewhere of its own — a file, a
-JSON aggregator, a Rich console — do not call it at all. The records reach your
-handlers by propagation, and :func:`~pyprep.set_log_level` raises pyprep's
-verbosity without touching the handler, the stream, the format, or the
-propagation you chose:
+If your application configures logging itself, it receives the records of pyprep
+anyway. Then only set their level:
 
 .. code-block:: python
 
    pyprep.set_log_level("info")
 
-The root logger is never configured either way. MNE has its own ``mne`` logger,
-controlled separately with :func:`mne.set_log_level`. The progress bar drawn
-during RANSAC is an ``mne.utils.ProgressBar``: neither of pyprep's
-functions silences it, but ``mne.set_log_level("warning")`` does.
+MNE's messages and the progress bar of RANSAC are controlled by
+:func:`mne.set_log_level`.
 
 .. currentmodule:: pyprep
 

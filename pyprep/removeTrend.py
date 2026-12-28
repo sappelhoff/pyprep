@@ -31,53 +31,38 @@ def removeTrend(
     matlab_strict=False,
     copy=True,
 ):
-    """Remove trends (i.e., slow drifts in baseline) from an array of EEG data.
+    """Remove slow drifts from EEG data.
 
     Parameters
     ----------
-    EEG : np.ndarray
-        A 2-D array of EEG data to detrend.
+    EEG : np.ndarray, shape(channels, times)
+        The EEG data.
     sample_rate : float
-        The sample rate (in Hz) of the input EEG data.
-    detrendType : str | None
-        Type of detrending to be performed: must be one of 'high pass',
-        'high pass sinc, or 'local detrend'. Defaults to 'high pass'.
-    detrendCutoff : float | None
-        The high-pass cutoff frequency (in Hz) to use for detrending. Defaults
-        to 1.0 Hz. Ignored by ``'high pass sinc'``, whose pass-band edge is
-        always 1 Hz (half amplitude near 0.5 Hz).
-    detrendChannels : {list, None} | None
-        List of the indices of all channels that require detrending/filtering.
-        If ``None``, all channels are used (default).
+        The sampling rate in Hz.
+    detrendType : str
+        One of ``'high pass'`` (default), ``'high pass sinc'``, or ``'local detrend'``,
+        a local linear regression as in ``runline`` of the Chronux toolbox [1]_.
+    detrendCutoff : float
+        The cutoff frequency in Hz. Defaults to ``1.0``. ``'high pass sinc'`` ignores it
+        and always uses a pass-band edge of 1 Hz.
+    detrendChannels : list of int | None
+        The channels to detrend. If ``None`` (default), all channels.
     matlab_strict : bool
-        Whether or not detrending should strictly follow MATLAB PREP's internal
-        math, ignoring any improvements made in PyPREP over the original code
-        (see :ref:`matlab-diffs` for more details). Defaults to ``False``.
+        Whether ``'high pass'`` uses the filter of MATLAB PREP (EEGLAB's
+        ``pop_eegfiltnew``) instead of :func:`mne.filter.filter_data`, see
+        :ref:`matlab-diffs`. Defaults to ``False``.
     copy : bool
-        Whether to operate on a copy of the input data (``True``) or to filter
-        the input array in place (``False``). Filtering in place avoids
-        allocating a second full-size copy of the data, but modifies the input.
-        With ``matlab_strict``, filtering still needs temporary arrays.
-        Defaults to ``True``.
+        Whether to leave the input unchanged. ``False`` saves memory. Defaults to
+        ``True``.
 
     Returns
     -------
-    EEG : np.ndarray
-        A 2-D array containing the filtered/detrended EEG data.
-
-    Notes
-    -----
-    High-pass filtering is implemented using the MNE filter function
-    :func:``mne.filter.filter_data`` unless `matlab_strict` is ``True``, in
-    which case it is performed using a minimal re-implementation of EEGLAB's
-    ``pop_eegfiltnew``. Local detrending is performed using a Python
-    re-implementation of the ``runline`` function from the Chronux package for
-    MATLAB [1]_.
+    EEG : np.ndarray, shape(channels, times)
+        The detrended EEG data.
 
     References
     ----------
     .. [1] http://chronux.org/
-
     """
     if len(EEG.shape) == 1:
         EEG = np.reshape(EEG, (1, EEG.shape[0]))
@@ -129,10 +114,7 @@ def removeTrend(
                 "Step size should be less than the window size and "
                 "contain at least 1 sample"
             )
-        if n == EEG.shape[0]:
-            # data = scipy.signal.detrend(EEG, axis=0)
-            pass
-        else:
+        if n != EEG.shape[0]:
             for ch in detrendChannels:
                 EEG[:, ch] = runline(EEG[:, ch], int(n), int(dn))
         EEG = np.transpose(EEG)
@@ -146,29 +128,25 @@ def removeTrend(
 
 
 def runline(y, n, dn):
-    """Perform local linear regression on a channel of EEG data.
-
-    A re-implementation of the ``runline`` function from the Chronux package
-    for MATLAB [1]_.
+    """Subtract a local linear regression from a channel, see [1]_.
 
     Parameters
     ----------
-    y : np.ndarray
-        A 1-D array of data from a single EEG channel.
+    y : np.ndarray, shape(times,)
+        The signal, which is changed in place.
     n : int
-        Length of the detrending window.
+        The length of the window in samples.
     dn : int
-        Length of the window step size.
+        The step size in samples.
 
     Returns
     -------
-    y: np.ndarray
-       The detrended signal for the given EEG channel.
+    y : np.ndarray, shape(times,)
+        The detrended signal.
 
     References
     ----------
     .. [1] http://chronux.org/
-
     """
     nt = y.shape[0]
     y_line = np.zeros((nt, 1))
