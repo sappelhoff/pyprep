@@ -135,3 +135,52 @@ def make_random_mne_object(
     info = mne.create_info(ch_names=ch_names, sfreq=sfreq, ch_types=ch_types)
     raw = mne.io.RawArray(signal, info)
     return raw, n_freq_comps, freq_range
+
+
+def simulate_eeg(montage, seconds=20.5, sfreq=200, seed=0):
+    """Simulate 32 channels of clean EEG that can be interpolated well.
+
+    All channels share one source. Three more sources are weighted by the
+    electrode positions, so that neighbors are similar and each channel can be
+    predicted from the others. Every channel also has a little noise of its own.
+    The spectrum falls with 1/f between 1 and 80 Hz.
+
+    Parameters
+    ----------
+    montage : mne.channels.DigMontage
+        The montage that contains the electrode positions.
+    seconds : float
+        The length of the recording.
+    sfreq : float
+        The sampling frequency in Hz.
+    seed : int
+        The seed for the random phases.
+
+    Returns
+    -------
+    raw : mne.io.Raw
+        The recording, with a standard deviation of about 12 microvolts.
+
+    """
+    ch_names = (
+        "Fp1 Fp2 AF3 AF4 F7 F3 Fz F4 F8 FC5 FC1 FC2 FC6 T7 C3 Cz C4 T8 "
+        "CP5 CP1 CP2 CP6 P7 P3 Pz P4 P8 PO3 PO4 O1 Oz O2"
+    ).split()
+    positions = montage.get_positions()["ch_pos"]
+    pos = np.array([positions[ch_name] for ch_name in ch_names])
+    pos /= np.linalg.norm(pos, axis=1, keepdims=True)
+
+    rng = np.random.default_rng(seed)
+    n_times = int(seconds * sfreq)
+    freqs = np.fft.rfftfreq(n_times, 1 / sfreq)
+    in_band = (freqs >= 1) & (freqs <= 80)
+    amplitudes = np.divide(1, freqs, out=np.zeros_like(freqs), where=in_band)
+
+    def noise(n_signals):
+        phases = rng.uniform(0, 2 * np.pi, (n_signals, freqs.size))
+        signals = np.fft.irfft(amplitudes * np.exp(1j * phases), n_times)
+        return signals / signals.std(axis=1, keepdims=True)
+
+    data = noise(1) + 0.6 * pos @ noise(3) + 0.1 * noise(len(ch_names))
+    raw = mne.io.RawArray(1e-5 * data, mne.create_info(ch_names, sfreq, "eeg"))
+    return raw.set_montage(montage)

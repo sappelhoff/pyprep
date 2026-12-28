@@ -3,6 +3,8 @@
 # Authors: The PyPREP developers
 # SPDX-License-Identifier: MIT
 
+import time
+from http.client import HTTPException
 from urllib.request import urlopen
 
 import mne
@@ -13,6 +15,19 @@ import scipy
 from pyprep.find_noisy_channels import NoisyChannels
 from pyprep.reference import Reference
 from pyprep.removeTrend import removeTrend
+
+
+def _download(url, attempts=3, timeout=30):
+    """Return the content of a URL, trying again if the connection fails."""
+    for attempt in range(1, attempts + 1):
+        try:
+            with urlopen(url, timeout=timeout) as response:
+                return response.read()
+        except (OSError, HTTPException):
+            if attempt == attempts:
+                raise
+            time.sleep(5 * attempt)
+
 
 # Define some fixtures for things that will be used across multiple tests
 
@@ -48,9 +63,9 @@ def matprep_artifacts(tmpdir_factory):
     for f in artifacts:
         artifact_name = f.split(".")[0]
         outfile = str(dirpath.join(f))
-        dl = urlopen(base_url + f)
+        content = _download(base_url + f)
         with open(outfile, "wb") as out:
-            out.write(dl.read())
+            out.write(content)
         artifact_paths[artifact_name] = outfile
 
     return artifact_paths
