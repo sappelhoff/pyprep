@@ -46,9 +46,9 @@ class PrepPipeline:
               ``np.arange(60, sfreq / 2, 60)``. Specify an empty list to
               skip the line noise removal step.
         - max_iterations : int | None
-            - The maximum number of iterations of noisy channel removal to
-              perform during robust referencing. Defaults to ``4``, which
-              ``None`` stands for as well.
+            - Limits the iterations of robust referencing, see
+              :meth:`robust_reference`. Defaults to ``4``, which ``None`` stands
+              for as well.
 
         Other keys are ignored, with a warning.
     montage : mne.channels.DigMontage
@@ -66,12 +66,13 @@ class PrepPipeline:
     random_state : {int, None, np.random.RandomState} | None
         The random seed at which to initialize the class. This can be ``None``,
         an integer, or a :class:`~numpy.random.RandomState` object. If ``None``,
-        a random seed will be obtained from the operating system. Defaults to
-        ``None``.
+        NumPy's global random state is used. Defaults to ``None``.
     filter_kwargs : {dict, None} | None
         Optional keywords arguments to be passed on to mne.filter.notch_filter.
         Do not set the "x", "Fs", and "freqs" arguments via the filter_kwargs
         parameter, but use the "raw" and "prep_params" parameters instead.
+        The given arguments replace all of pyprep's filter settings: without
+        a "method" key, MNE's default FIR notch filter is used.
         The "copy" argument is ignored, because the filter always has to work
         on a copy of the data.
         If None is passed, the pyprep default settings for filtering are used
@@ -90,6 +91,12 @@ class PrepPipeline:
         Whether or not PyPREP should strictly follow MATLAB PREP's internal
         math, ignoring any improvements made in PyPREP over the original code
         (see :ref:`matlab-diffs` for more details). Defaults to ``False``.
+
+    Notes
+    -----
+    With ``reject_by_annotation="omit"``, BAD segments stay in the output. They
+    are re-referenced and interpolated like the other data, but keep their line
+    noise.
 
     Attributes
     ----------
@@ -114,11 +121,11 @@ class PrepPipeline:
         those that were flat, almost dead, or bad by SNR or dropout in the original
         recording
     EEG_before_interpolation : np.ndarray
-        EEG data in uV before the interpolation
+        EEG data in volts before the interpolation
     reference_before_interpolation : np.ndarray
-        Reference signal in uV before interpolation.
+        Reference signal in volts before interpolation.
     reference_after_interpolation : np.ndarray
-        Reference signal in uV after interpolation.
+        Reference signal in volts after interpolation.
     interpolated_channels : list
         Names of the interpolated channels.
     still_noisy_channels : list
@@ -337,12 +344,21 @@ class PrepPipeline:
         detected as bad following robust referencing, re-reference the data
         accordingly, and re-detect any remaining bad channels.
 
+        As in MATLAB PREP, channels that are bad-by-SNR in the first detection,
+        before referencing, are left out of the reference and are always
+        interpolated, even if they are not flagged anymore after referencing.
+
         Parameters
         ----------
         max_iterations : {int, None}, optional
-            The maximum number of iterations of noisy channel removal to perform
-            during robust referencing. If ``None`` (default), the ``"max_iterations"``
-            entry of the ``prep_params`` passed to :class:`PrepPipeline` is used.
+            The number of iterations allowed beyond the first: the reference is
+            updated at most ``max_iterations + 1`` times. Iterations stop earlier
+            if the set of bad channels no longer changes, but not before the second
+            update (unless ``max_iterations=0``). One more round of noisy channel
+            detection is run than there are updates, so at least three for
+            ``max_iterations >= 1``. If ``None`` (default), the
+            ``"max_iterations"`` entry of the ``prep_params`` passed to
+            :class:`PrepPipeline` is used.
         interpolate_bads : bool, optional
             Whether or not any remaining bad channels following robust referencing
             should be interpolated or left as-is. Defaults to ``True``.

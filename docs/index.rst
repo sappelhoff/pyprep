@@ -7,6 +7,7 @@ PyPREP
 .. toctree::
    :hidden:
 
+   User guide<user_guide>
    Examples<examples>
    API<api>
    Changelog<changelog>

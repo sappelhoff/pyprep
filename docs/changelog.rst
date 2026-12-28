@@ -68,6 +68,9 @@ Doc
 ~~~
 - Corrected the description of detrending in :ref:`matlab-diffs`: neither EEGLAB's nor MNE's filter shifts the phase of the signal. Also documented the differences in line-noise removal, and that it depends on the version of MNE, by `Stefan Appelhoff`_ (:gh:`231`, :gh:`240`)
 - :class:`~pyprep.PrepPipeline` no longer changes the ``prep_params`` dict it is given. Previously, ``"eeg"`` in ``ref_chs`` and ``reref_chs`` was replaced by the channel names of the recording, so that reusing the dict for a recording with other channels referenced to the channels of the first one, by `Huihao Jing`_ (:gh:`238`)
+- Added a short :ref:`user guide <user_guide>` with a quickstart and the use of :class:`~pyprep.NoisyChannels` on its own, by `Stefan Appelhoff`_ (:gh:`131`, :gh:`248`)
+- Documented how many rounds robust referencing runs (:gh:`54`) and that channels bad-by-SNR before referencing are always interpolated (:gh:`94`), as in MATLAB PREP, by `Stefan Appelhoff`_ (:gh:`248`)
+- Corrected docstrings and :ref:`matlab-diffs`, among others: the data attributes of :class:`~pyprep.PrepPipeline` are in volts, which channels RANSAC predicts, the first reference estimate, the high-frequency noise and PSD criteria, the two interpolation methods, the random state used for ``random_state=None``, and the reach of ``reject_by_annotation``, by `Stefan Appelhoff`_ (:gh:`248`)
 
 .. _changes_0_10_0:
 

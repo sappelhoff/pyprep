@@ -118,12 +118,14 @@ raw_reref.info["bads"] = bad_after_reference
 # e.g. ``raw_reref.drop_channels(bad_after_reference)`` to discard them.
 
 ###############################################################################
-# Stage 3 (optional): interpolate the remaining bad channels
-# ----------------------------------------------------------
+# Keeping PREP's interpolation
+# ----------------------------
 #
-# If instead you *do* want PREP's default behaviour, you would simply leave
-# ``interpolate_bads`` at its default of ``True`` (or just call
-# :meth:`~pyprep.PrepPipeline.fit`). Running the three stages manually like this
+# Interpolation cannot be added to this ``prep`` object afterwards: calling
+# :meth:`~pyprep.PrepPipeline.robust_reference` again would start from the
+# already referenced data. If you *do* want PREP's default behaviour, create a
+# new object and leave ``interpolate_bads`` at its default of ``True`` (or just
+# call :meth:`~pyprep.PrepPipeline.fit`). Running both stages manually like this
 # is equivalent to a single :meth:`~pyprep.PrepPipeline.fit` call::
 #
 #     prep = PrepPipeline(raw, prep_params, montage, random_state=random_state)
