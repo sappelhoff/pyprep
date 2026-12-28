@@ -24,90 +24,77 @@ logger = logging.getLogger(__name__)
 
 
 class Reference:
-    """Estimate the 'true' reference with all the bad channels interpolated.
+    """Estimate a reference that is not affected by bad channels, and interpolate them.
 
-    This class implements the functionality of the `performReference` function
-    as part of the PREP (preprocessing pipeline) for EEG data described in [1]_.
+    This is the second stage of :class:`~pyprep.PrepPipeline`, and corresponds to
+    ``performReference`` in MATLAB PREP [1]_.
 
     Parameters
     ----------
     raw : mne.io.Raw
         The raw data.
     params : dict
-        Parameters of PREP which include at least the following keys:
+        The settings of this stage. Unlike in :class:`~pyprep.PrepPipeline`, ``"eeg"``
+        is not accepted: pass the channel names.
 
         - ``ref_chs`` : list of str
-            - Names of the channels that make up the reference.
+            - The channels that the reference is computed from.
         - ``reref_chs`` : list of str
-            - Names of the channels that the reference is subtracted from.
-
-        Unlike :class:`~pyprep.PrepPipeline`, this class does not accept the
-        string ``"eeg"``: pass the channel names.
+            - The channels that the reference is subtracted from.
     ransac : bool
-        Whether or not to use RANSAC for noisy channel detection in addition to
-        the other methods in :class:`~pyprep.NoisyChannels`. RANSAC can detect
-        bad channels that other methods are unable to catch, but also slows down
-        noisy channel detection considerably. Defaults to ``True``.
+        Whether to use RANSAC, which finds bad channels that the other methods miss, but
+        is slow. Defaults to ``True``.
     channel_wise, max_chunk_size : None
         Have no effect.
 
         .. deprecated:: 0.11.0
             These parameters will be removed in version 0.13.0.
-    random_state : {int, None, np.random.RandomState} | None
-        The random seed at which to initialize the class. This can be ``None``,
-        an integer, or a :class:`~numpy.random.RandomState` object. If ``None``,
-        NumPy's global random state is used. Defaults to ``None``.
-    reject_by_annotation : {None, 'omit'} | None
-        How to handle BAD-annotated time segments (annotations starting with
-        "BAD" or "bad") during channel quality assessment. If ``'omit'``,
-        clean segments are detrended separately and concatenated for channel
-        quality assessment. If ``None`` (default), annotations are ignored and the
-        full recording is used. This is useful when recordings contain breaks
-        or movement artifacts that shouldn't influence channel rejection
-        decisions.
+    random_state : int | np.random.RandomState | None
+        The random seed for RANSAC. If ``None`` (default), NumPy's global random state
+        is used.
+    reject_by_annotation : 'omit' | None
+        If ``'omit'``, segments with annotations that start with "bad" in any case do
+        not influence which channels are bad. If ``None`` (default), annotations are
+        ignored.
     matlab_strict : bool
-        Whether or not PyPREP should strictly follow MATLAB PREP's internal
-        math, ignoring any improvements made in PyPREP over the original code
-        (see :ref:`matlab-diffs` for more details). Defaults to ``False``.
+        Whether to follow MATLAB PREP where PyPREP deviates from it, see
+        :ref:`matlab-diffs`. Defaults to ``False``.
 
     Attributes
     ----------
     raw : mne.io.Raw
-        The EEG channels of the data, referenced (and interpolated) once
-        :meth:`perform_reference` has run.
+        The EEG channels, processed after :meth:`perform_reference`.
     noisy_channels_original : dict
-        Bad channels per criterion, detected before referencing.
+        Bad channels per criterion, before referencing.
     noisy_channels : dict
-        Bad channels per criterion, accumulated over the referencing iterations.
+        Bad channels per criterion, accumulated over the iterations.
     unusable_channels : list of str
         Channels that are left out while the reference is estimated.
     bad_before_interpolation : list of str
-        Channels detected as bad after referencing, before interpolation, and
-        the unusable channels.
+        Bad channels after referencing, and the unusable channels.
     noisy_channels_before_interpolation : dict
-        Bad channels per criterion, detected after referencing, before
-        interpolation.
+        Bad channels per criterion, after referencing.
     EEG_before_interpolation : np.ndarray
-        Referenced EEG data before interpolation, in volts.
+        The referenced EEG data before interpolation, in volts.
     reference_signal : np.ndarray
-        Reference signal before the final interpolation, in volts.
+        The reference signal before the final interpolation, in volts.
     reference_signal_new : np.ndarray
-        Reference signal after the final interpolation, in volts.
+        The reference signal after the final interpolation, in volts.
     interpolated_channels : list of str
-        Names of the interpolated channels.
+        The interpolated channels.
     still_noisy_channels : list of str
-        Channels detected as bad after interpolation.
+        Bad channels after interpolation.
     noisy_channels_after_interpolation : dict
-        The same channels per criterion.
+        Bad channels per criterion, after interpolation.
     ransac_performed : bool
-        ``False`` if RANSAC was switched off, or skipped at least once because too
-        few good channels were left.
+        ``False`` if RANSAC was switched off, or skipped at least once because too few
+        good channels were left.
 
     References
     ----------
     .. [1] Bigdely-Shamlo, N., Mullen, T., Kothe, C., Su, K. M., Robbins, K. A.
-       (2015). The PREP pipeline: standardized preprocessing for large-scale
-       raw analysis. Frontiers in Neuroinformatics, 9, 16.
+       (2015). The PREP pipeline: standardized preprocessing for large-scale EEG
+       analysis. Frontiers in Neuroinformatics, 9, 16.
 
     """
 
@@ -150,7 +137,6 @@ class Reference:
         self.random_state = check_random_state(random_state)
         self.matlab_strict = matlab_strict
 
-        # Initialize attributes that get filled in during referencing
         self.bad_before_interpolation = None
         self.EEG_before_interpolation = None
         self.noisy_channels_before_interpolation = None
@@ -166,37 +152,24 @@ class Reference:
         }
 
     def perform_reference(self, max_iterations=4, interpolate_bads=True):
-        """Estimate the true signal mean and interpolate bad channels.
-
-        This function implements the functionality of the `performReference` function
-        as part of the PREP pipeline on mne raw object.
+        """Estimate the reference, subtract it, and interpolate bad channels.
 
         Parameters
         ----------
         max_iterations : int
-            The number of iterations allowed beyond the first: the reference is
-            updated at most ``max_iterations + 1`` times, and at least twice
-            unless ``max_iterations=0``. Defaults to ``4``.
-        interpolate_bads : bool, optional
-            Whether or not any remaining bad channels following robust referencing
-            should be interpolated or left as-is. Defaults to ``True``.
-
-        Notes
-        -----
-        This function calls ``robust_reference`` first.
-
+            See :meth:`robust_reference`. Defaults to ``4``.
+        interpolate_bads : bool
+            Whether to interpolate the channels that are bad after referencing. Defaults
+            to ``True``.
         """
-        # Estimate the true signal mean with robust referencing
         self.robust_reference(max_iterations)
-        # If we interpolate the raw here we would be interpolating
-        # more than what we later actually account for (in interpolated channels).
+        # Interpolating self.raw would change channels that are not reported
         interpolated = self.raw.copy()
         interpolated.info["bads"] = self.noisy_channels["bad_all"]
         self._interpolate(interpolated)
         self.reference_signal = self._mean_signal(interpolated, self.reference_channels)
         del interpolated
 
-        # Re-reference the data using the calculated robust average reference
         self.EEG = self.remove_reference(
             self.EEG,
             self.reference_signal,
@@ -212,7 +185,6 @@ class Reference:
             self.raw.info["projs"] = projs
             self.raw.info["custom_ref_applied"] = FIFF.FIFFV_MNE_CUSTOM_REF_ON
 
-        # Detect which channels are still bad following robust referencing
         noisy_detector = self._detect_bads(self.raw)
         bad_channels = noisy_detector.get_bads(verbose=True)
         self.bad_before_interpolation = _union(bad_channels, self.unusable_channels)
@@ -222,22 +194,18 @@ class Reference:
         self._extra_info["interpolated"] = noisy_detector._extra_info
         del noisy_detector  # holds several copies of the recording
 
-        # Update bad channels in MNE raw object
         self.raw.info["bads"] = self.bad_before_interpolation
 
-        # If enabled, interpolate all bad channels and detect any remaining bads
         if interpolate_bads:
             self.interpolate_bads()
 
         return self
 
     def interpolate_bads(self):
-        """Interpolate any remaining bad channels following robust referencing.
+        """Interpolate the channels that are bad after referencing.
 
-        This method can only be called if :meth:`~.perform_reference` has already
-        been run with the ``interpolate_bads`` parameter set to ``False``. It cannot
-        be run more than once per instance of :class:`~pyprep.Reference`.
-
+        Only needed after :meth:`perform_reference` with ``interpolate_bads=False``, and
+        possible only once.
         """
         if self.bad_before_interpolation is None:
             raise RuntimeError(
@@ -251,7 +219,6 @@ class Reference:
                 "to have poor results."
             )
 
-        # Interpolate any channels flagged as bad following robust referencing
         bad_channels = self.raw.info["bads"]
         self.reference_signal_new = self.reference_signal
         n_bad, n_eeg = len(bad_channels), len(self.ch_names_eeg)
@@ -279,7 +246,6 @@ class Reference:
             self.reference_signal_new = self.reference_signal + reference_correct
             self.raw._data = self.EEG  # Update the MNE Raw object
 
-        # Detect any remaining noisy channels following interpolation
         self.interpolated_channels = bad_channels
         noisy_detector = self._detect_bads(self.raw)
         self.still_noisy_channels = noisy_detector.get_bads()
@@ -290,26 +256,21 @@ class Reference:
         return self
 
     def robust_reference(self, max_iterations=4):
-        """Detect bad channels and estimate the robust reference signal.
-
-        This function implements the functionality of the `robustReference` function
-        as part of the PREP pipeline on mne raw object.
+        """Detect bad channels and estimate the reference, without subtracting it.
 
         Parameters
         ----------
         max_iterations : int
-            The number of iterations allowed beyond the first: the reference is
-            updated at most ``max_iterations + 1`` times, and at least twice
-            unless ``max_iterations=0``. Defaults to ``4``.
+            The reference is updated until the bad channels no longer change, but at
+            most ``max_iterations + 1`` times, and at least twice unless
+            ``max_iterations=0``. Defaults to ``4``.
 
         Returns
         -------
-        noisy_channels: dict
-            A dictionary of names of noisy channels detected from all methods
-            after referencing.
-        reference_signal: np.ndarray, shape(n, )
-            Estimation of the 'true' signal mean
-
+        noisy_channels : dict
+            Bad channels per criterion, accumulated over the iterations.
+        reference_signal : np.ndarray, shape(times,)
+            The reference signal.
         """
         raw = self.raw.copy()
         for span in _filter_slices(
@@ -322,7 +283,6 @@ class Reference:
                 copy=False,
             )
 
-        # Determine unusable channels and remove them from the reference channels
         noisy_detector = self._detect_bads(raw, do_detrend=False)
         weak, dropouts = [], []
         if not self.matlab_strict:
@@ -339,7 +299,6 @@ class Reference:
         self._extra_info["initial_bad"] = noisy_detector._extra_info
         logger.info(f"Bad channels: {self.noisy_channels_original}")
 
-        # Determine channels to use/exclude from initial reference estimation
         self.unusable_channels = _union(
             noisy_detector.bad_by_nan + noisy_detector.bad_by_flat,
             noisy_detector.bad_by_SNR + self.bads_manual + dropouts + weak,
@@ -347,14 +306,12 @@ class Reference:
         reference_channels = _set_diff(self.reference_channels, self.unusable_channels)
         self._check_reference_channels(self.unusable_channels)
 
-        # Initialize channels to permanently flag as bad during referencing
         noisy = {bad_type: [] for bad_type in self.noisy_channels_original}
         noisy["bad_by_nan"] = noisy_detector.bad_by_nan
         noisy["bad_by_flat"] = noisy_detector.bad_by_flat
         noisy["bad_by_deviation"] = weak
         del noisy_detector  # holds several copies of the recording
 
-        # Get initial estimate of the reference by the specified method
         signal = raw._data
         self.reference_signal = np.nanmedian(
             raw.get_data(picks=reference_channels), axis=0
@@ -364,24 +321,20 @@ class Reference:
             signal, self.reference_signal, reference_index
         )
 
-        # Remove reference from signal, iteratively interpolating bad channels
         iterations = 0
         previous_bads = set()
 
         while True:
-            # Detect all currently bad channels
             raw._data = signal_tmp
             raw.info["bads"] = self.bads_manual + weak
             noisy_new = self._detect_bads(raw, do_detrend=False).get_bads(as_dict=True)
 
-            # Specify bad channel types to ignore when updating noisy channels
-            # NOTE: MATLAB PREP ignores dropout channels, possibly by mistake?
-            # see: https://github.com/VisLab/EEG-Clean-Tools/issues/28
+            # MATLAB PREP ignores dropouts, possibly by mistake, see
+            # https://github.com/VisLab/EEG-Clean-Tools/issues/28
             ignore = ["bad_by_SNR", "bad_all"]
             if self.matlab_strict:
                 ignore += ["bad_by_dropout"]
 
-            # Update set of all noisy channels detected so far with any new ones
             bad_chans = set()
             for bad_type, channels in noisy_new.items():
                 noisy[bad_type] = _union(noisy[bad_type], channels)
@@ -460,26 +413,21 @@ class Reference:
 
     @staticmethod
     def remove_reference(signal, reference, index=None):
-        """Remove the reference signal from the original EEG signal.
-
-        This function implements the functionality of the `removeReference` function
-        as part of the PREP pipeline on mne raw object.
+        """Subtract the reference signal from the EEG signal.
 
         Parameters
         ----------
         signal : np.ndarray, shape(channels, times)
-            The original EEG signal.
+            The EEG signal.
         reference : np.ndarray, shape(times,)
             The reference signal.
-        index : {list, None} | None
-            A list of channel indices from which the reference signal should be
-            subtracted. Defaults to all channels in `signal`.
+        index : list of int | None
+            The channels to subtract it from. If ``None`` (default), all channels.
 
         Returns
         -------
         np.ndarray, shape(channels, times)
             The referenced EEG signal.
-
         """
         if np.ndim(signal) != 2:
             raise ValueError(

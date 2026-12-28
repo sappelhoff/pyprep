@@ -25,73 +25,48 @@ logger = logging.getLogger(__name__)
 
 
 class NoisyChannels:
-    """Detect bad channels in an EEG recording using a range of methods.
+    """Detect bad channels in an EEG recording with the methods of PREP [1]_.
 
-    This class provides a number of methods for detecting bad channels across a
-    full-session EEG recording. Specifically, this class implements all of the
-    noisy channel detection methods used in the PREP pipeline, as described in [1]_.
-    The detection methods in this class can be run independently, or can be run
-    all at once using the :meth:`~.find_all_bads` method.
-
-    At present, only EEG channels are supported and any non-EEG channels in the
-    provided data will be ignored.
+    Run all methods with :meth:`find_all_bads`, or single ones. Channels of other types
+    than EEG are ignored.
 
     Parameters
     ----------
     raw : mne.io.Raw
-        An MNE Raw object to check for bad EEG channels. Channels set to bad
-        in ``raw.info["bads"]`` will not be used to find additional bad channels.
+        The recording.
     do_detrend : bool
-        Whether or not low-frequency (<1.0 Hz) trends should be removed from the
-        EEG signal prior to bad channel detection. This should always be set to
-        ``True`` unless the signal has already had low-frequency trends removed.
-        Defaults to ``True``.
-    random_state : {int, None, np.random.RandomState} | None
-        The seed to use for random number generation within RANSAC. This can be
-        ``None``, an integer, or a :class:`~numpy.random.RandomState` object.
-        If ``None``, NumPy's global random state is used.
-        Defaults to ``None``.
+        Whether to remove slow drifts (below 1 Hz) before the detection. Only set this
+        to ``False`` if they have already been removed. Defaults to ``True``.
+    random_state : int | np.random.RandomState | None
+        The random seed for RANSAC. If ``None`` (default), NumPy's global random state
+        is used.
     matlab_strict : bool
-        Whether or not PyPREP should strictly follow MATLAB PREP's internal
-        math, ignoring any improvements made in PyPREP over the original code
-        (see :ref:`matlab-diffs` for more details). Defaults to ``False``.
+        Whether to follow MATLAB PREP where PyPREP deviates from it, see
+        :ref:`matlab-diffs`. Defaults to ``False``.
     ransac : bool
-        Whether RANSAC should be used for bad channel detection, in addition
-        to other methods. RANSAC can detect bad channels that other
-        methods are unable to catch, but also slows down noisy channel
-        detection considerably. Defaults to ``True``.
+        Whether to use RANSAC, which finds bad channels that the other methods miss, but
+        is slow. Defaults to ``True``.
     correlation : bool
-        Whether correlation should be used for bad channel detection, in addition
-        to other methods. Dropouts are detected in any case. Defaults to ``True``.
+        Whether to flag channels with a low correlation to others. Dropouts are detected
+        in any case. Defaults to ``True``.
     bad_by_manual : list of str | None
-        List of channels that are bad. Names that are not in ``raw`` are ignored
-        with a warning. These channels will be excluded when
-        trying to find additional bad channels. Note that the union of these channels
-        and those declared in ``raw.info["bads"]`` will be used. Defaults to ``None``.
-    reject_by_annotation : {None, 'omit'} | None
-        How to handle BAD-annotated time segments (annotations starting with
-        "BAD" or "bad") during channel quality assessment. If ``'omit'``,
-        annotated segments are excluded from analysis (clean segments are
-        concatenated), and if ``do_detrend`` is ``True``, each clean segment is
-        high-pass filtered separately. If ``None`` (default), annotations are
-        ignored and the full recording is used. This is useful when recordings
-        contain breaks or movement artifacts that shouldn't influence channel
-        rejection decisions.
+        Channels that are known to be bad, in addition to those in ``raw.info["bads"]``.
+        They are reported as bad, and not used to find others. Defaults to ``None``.
+    reject_by_annotation : 'omit' | None
+        If ``'omit'``, segments with annotations that start with "bad" in any case are
+        left out, and the segments between them are high-pass filtered separately. If
+        ``None`` (default), annotations are ignored.
     average_reference : bool
-        Whether to average reference the usable EEG channels before running any
-        detection method other than :meth:`~.find_bad_by_nan_flat`. Usable
-        channels are those that are not bad-by-NaN, bad-by-flat, or manually
-        marked as bad: these channels neither contribute to the average nor are
-        masked by it. NaN and flat detection always run on the data as passed,
-        and dropout detection in :meth:`~.find_bad_by_correlation` on the
-        unreferenced signal. Ignored (with a warning) if ``matlab_strict`` is
-        ``True``. See :ref:`matlab-diffs`. Defaults to ``False``.
+        Whether to subtract the average of the usable channels before the detection.
+        Channels that are flat, contain NaN, or were marked as bad are left out of the
+        average. Flat channels, NaN, and dropouts are detected without this reference.
+        Not available with ``matlab_strict``. Defaults to ``False``.
 
     References
     ----------
     .. [1] Bigdely-Shamlo, N., Mullen, T., Kothe, C., Su, K. M., Robbins, K. A.
-       (2015). The PREP pipeline: standardized preprocessing for large-scale
-       EEG analysis. Frontiers in Neuroinformatics, 9, 16.
+       (2015). The PREP pipeline: standardized preprocessing for large-scale EEG
+       analysis. Frontiers in Neuroinformatics, 9, 16.
 
     """
 
@@ -108,7 +83,6 @@ class NoisyChannels:
         reject_by_annotation=None,
         average_reference=False,
     ):
-        # Make sure that we got an MNE object
         assert isinstance(raw, mne.io.BaseRaw)
 
         raw.load_data()
@@ -118,7 +92,7 @@ class NoisyChannels:
         if unknown:
             logger.warning(f"Ignoring unknown channels in bad_by_manual: {unknown}")
         self.bad_by_manual = list(set(bad_by_manual + raw.info["bads"]) - unknown)
-        self.raw_mne.pick("eeg")  # excludes bads
+        self.raw_mne.pick("eeg")
         self.sample_rate = raw.info["sfreq"]
         self.matlab_strict = matlab_strict
 
@@ -130,13 +104,11 @@ class NoisyChannels:
         assert isinstance(correlation, bool), msg
         self.correlation = correlation
 
-        # Validate reject_by_annotation parameter
         if reject_by_annotation is not None and reject_by_annotation != "omit":
             raise ValueError(
                 f"reject_by_annotation must be None or 'omit', "
                 f"got: {reject_by_annotation}"
             )
-        # reject_by_annotation is not available in MATLAB PREP
         if matlab_strict and reject_by_annotation is not None:
             logger.warning(
                 "reject_by_annotation is not available in MATLAB PREP. "
@@ -147,9 +119,7 @@ class NoisyChannels:
 
         if do_detrend:
             if reject_by_annotation == "omit":
-                # Filtering across BAD segments would spread NaNs (e.g., from
-                # mne.preprocessing.annotate_nan) and artifacts into the
-                # retained data.
+                # Filtering across BAD segments would spread NaN and artifacts
                 self.raw_mne.filter(
                     l_freq=1.0,
                     h_freq=None,
@@ -174,7 +144,6 @@ class NoisyChannels:
             average_reference = False
         self.average_reference = average_reference
 
-        # Warn if many small BAD segments are present (potential edge effects)
         if reject_by_annotation is not None:
             bad_annots = [
                 a
@@ -207,10 +176,8 @@ class NoisyChannels:
             "bad_by_ransac": {},
         }
 
-        # random_state
         self.random_state = check_random_state(random_state)
 
-        # The identified bad channels
         self.bad_by_nan = []
         self.bad_by_flat = []
         self.bad_by_deviation = []
@@ -220,22 +187,18 @@ class NoisyChannels:
         self.bad_by_dropout = []
         self.bad_by_psd = []
         self.bad_by_ransac = []
-        self.ransac_performed = False  # also if skipped for lack of good channels
+        self.ransac_performed = False  # stays False if RANSAC is skipped
 
-        # Get original EEG channel names, channel count & samples
         ch_names = np.asarray(self.raw_mne.info["ch_names"])
         self.ch_names_original = ch_names
         self.n_chans_original = len(ch_names)
         self.n_samples_original = raw.n_times
 
-        # Before anything else, flag bad-by-NaNs and bad-by-flats
         self.find_bad_by_nan_flat()
         bads_by_nan_flat = self.bad_by_nan + self.bad_by_flat
 
-        # unusable channels are also those manually marked as bad
         bads_unusable = self.bad_by_manual + bads_by_nan_flat
 
-        # Make a subset of the data containing only usable EEG channels
         self.usable_idx = np.isin(ch_names, bads_unusable, invert=True)
         self.EEGData = self.raw_mne.get_data(
             picks=ch_names[self.usable_idx],
@@ -244,12 +207,10 @@ class NoisyChannels:
         self.n_samples = self.EEGData.shape[1]
         self.EEGFiltered = None
 
-        # Get usable EEG channel names & channel counts
         self.ch_names_new = np.asarray(ch_names[self.usable_idx])
         self.n_chans_new = len(self.ch_names_new)
 
-        # Kept so that dropout detection can undo the reference (see
-        # find_bad_by_correlation)
+        # Dropout detection adds this signal back
         self._reference_signal = None
         if self.average_reference:
             if self.n_chans_new < 2:
@@ -263,11 +224,7 @@ class NoisyChannels:
                 self.EEGData -= self._reference_signal
 
     def _get_filtered_data(self):
-        """Low-pass filter the EEG signal for noisy channel detection.
-
-        Only applied if the sample rate is above 100 Hz to avoid violating the
-        Nyquist theorem.
-        """
+        """Low-pass filter the EEG signal if the sampling rate is above 100 Hz."""
         data = self.EEGData
         if self.sample_rate <= 100:
             return data.copy()
@@ -290,29 +247,20 @@ class NoisyChannels:
         return signal.filtfilt(lowpass_filter, 1, data, axis=-1)
 
     def get_bads(self, verbose=False, as_dict=False):
-        """Get the names of all channels currently flagged as bad.
-
-        Note that this method does not perform any bad channel detection itself,
-        and only reports channels already detected as bad by other methods.
+        """Get the channels that have been flagged as bad so far.
 
         Parameters
         ----------
         verbose : bool
-            If ``True``, a summary of the channels currently flagged as bad per
-            category is logged at ``"INFO"`` through the ``pyprep`` logger.
-            Defaults to ``False``.
+            Whether to log a summary at the ``"INFO"`` level. Defaults to ``False``.
         as_dict : bool
-            If ``True``, this method will return a dict of the channels currently
-            flagged as bad by each individual bad channel type. If ``False``, this
-            method will return a list of all unique bad channels detected so far.
-            Defaults to ``False``.
+            Whether to return the channels per criterion. Defaults to ``False``.
 
         Returns
         -------
-        bads : list or dict
-            The names of all bad channels detected so far, either as a combined
-            list or a dict indicating the channels flagged bad by each type.
-
+        bads : list of str | dict
+            The names of all bad channels, or a dict with a list per criterion and all
+            of them in ``"bad_all"``.
         """
         bads = {
             "bad_by_nan": self.bad_by_nan,
@@ -362,41 +310,24 @@ class NoisyChannels:
         correlation=None,
         reject_by_annotation=None,
     ):
-        """Call all the functions to detect bad channels.
-
-        This function calls all the bad-channel detecting functions.
+        """Run all methods to detect bad channels.
 
         Parameters
         ----------
-        ransac : bool | None
-            Whether RANSAC should be used for bad channel detection, in addition
-            to the other methods. RANSAC can detect bad channels that other
-            methods are unable to catch, but also slows down noisy channel
-            detection considerably. If ``None`` (default), then the value at
-            instantiation of the ``NoisyChannels`` class is taken (defaults
-            to ``True``), else the instantiation value is overwritten.
+        ransac, correlation : bool | None
+            Replace the values given to :class:`~pyprep.NoisyChannels`, unless they are
+            ``None`` (default).
         channel_wise, max_chunk_size : None
             Have no effect.
 
             .. deprecated:: 0.11.0
                 These parameters will be removed in version 0.13.0.
-        correlation : bool | None
-            Whether correlation should be used for bad channel detection, in addition
-            to the other methods. If ``None`` (default), then the value at
-            instantiation of the ``NoisyChannels`` class is taken (defaults
-            to ``True``), else the instantiation value is overwritten.
-        reject_by_annotation : {None, 'omit'} | None
-            This parameter is accepted for compatibility but is ignored here.
-            Annotation rejection is applied during ``NoisyChannels`` initialization,
-            not during ``find_all_bads``. To use annotation rejection, pass
-            ``reject_by_annotation`` to the ``NoisyChannels`` constructor.
-
+        reject_by_annotation : 'omit' | None
+            Has no effect here: pass it to :class:`~pyprep.NoisyChannels`.
         """
         _warn_channel_wise(channel_wise, max_chunk_size)
 
-        # Note: reject_by_annotation is accepted but ignored here - it's applied
-        # during __init__ when data is extracted. This parameter exists only for
-        # compatibility with ransac_settings dict unpacking.
+        # Only accepted so that `Reference` can pass its settings as they are
         del reject_by_annotation  # unused, applied in __init__
         if ransac is not None and ransac != self.ransac:
             msg = f"ransac must be boolean, got: {ransac}"
@@ -418,7 +349,7 @@ class NoisyChannels:
             )
             self.correlation = correlation
 
-        # NOTE: Bad-by-NaN/flat is already run during init, no need to re-run here
+        # Flat channels and NaN are already detected in __init__
         self.find_bad_by_deviation()
         self.find_bad_by_hfnoise()
         self.find_bad_by_correlation()  # also detects dropouts
@@ -431,79 +362,54 @@ class NoisyChannels:
             self.find_bad_by_ransac()
 
     def find_bad_by_nan_flat(self, flat_threshold=1e-15):
-        """Detect channels than contain NaN values or have near-flat signals.
+        """Detect channels that contain NaN or are flat.
 
-        A channel is considered flat if its standard deviation or its median
-        absolute deviation from the median (MAD) are below the provided flat
-        threshold (default: ``1e-15`` volts).
-
-        This method is run automatically when a ``NoisyChannels`` object is
-        initialized, preventing flat or NaN-containing channels from interfering
-        with the detection of other types of bad channels. The
-        ``reject_by_annotation`` setting of the :class:`NoisyChannels` instance
-        is respected when retrieving the data.
+        A channel is flat if its standard deviation or its median absolute deviation is
+        below the threshold. This method runs when a :class:`~pyprep.NoisyChannels`
+        object is created, so that these channels do not affect the other methods.
 
         Parameters
         ----------
         flat_threshold : float
-            The lowest standard deviation or MAD value for a channel to be
-            considered bad-by-flat. Defaults to ``1e-15`` volts (corresponds to
-            10e-10 µV in MATLAB PREP).
+            The threshold in volts. Defaults to ``1e-15``, as in MATLAB PREP.
         """
-        # Get all EEG channels from original copy of data
         EEGData = self.raw_mne.get_data(reject_by_annotation=self.reject_by_annotation)
 
-        # Detect channels containing any NaN values
         nan_channel_mask = np.isnan(np.sum(EEGData, axis=1))
         nan_channels = self.ch_names_original[nan_channel_mask]
 
-        # Detect channels with flat or extremely weak signals
         flat_by_mad = _mad(EEGData, axis=1) < flat_threshold
         flat_by_stdev = np.std(EEGData, axis=1) < flat_threshold
         flat_channel_mask = flat_by_mad | flat_by_stdev
         flat_channels = self.ch_names_original[flat_channel_mask]
 
-        # Update names of bad channels by NaN or flat signal
         self.bad_by_nan = nan_channels.tolist()
         self.bad_by_flat = flat_channels.tolist()
 
     def find_bad_by_deviation(self, deviation_threshold=5.0):
-        """Detect channels with abnormally high or low overall amplitudes.
+        """Detect channels with a much higher or lower amplitude than the others.
 
-        A channel is considered "bad-by-deviation" if its amplitude deviates
-        considerably from the median channel amplitude, as calculated using a
-        robust Z-scoring method and the given deviation threshold.
-
-        Amplitude Z-scores are calculated using the formula
-        ``(channel_amplitude - median_amplitude) / amplitude_sd``, where
-        channel amplitudes are calculated using a robust outlier-resistant estimate
-        of the signals' standard deviations (IQR scaled to units of SD), and the
-        amplitude SD is the IQR-based SD of those amplitudes.
+        The amplitude is a robust standard deviation, based on the interquartile range.
+        Its z-score is ``(amplitude - median) / sd`` across channels, with a robust
+        ``sd`` as well.
 
         Parameters
         ----------
         deviation_threshold : float
-            The minimum absolute z-score of a channel for it to be considered
-            bad-by-deviation. Defaults to ``5.0``.
-
+            The absolute z-score above which a channel is bad. Defaults to ``5.0``.
         """
         IQR_TO_SD = 0.7413  # Scales units of IQR to units of SD, assuming normality
-        # Reference: https://stat.ethz.ch/R-manual/R-devel/library/stats/html/IQR.html
 
-        # Get channel amplitudes and the median / robust SD of those amplitudes
         chan_amplitudes = _mat_iqr(self.EEGData, axis=1) * IQR_TO_SD
         amp_sd = _mat_iqr(chan_amplitudes) * IQR_TO_SD
         amp_median = np.nanmedian(chan_amplitudes)
 
-        # Calculate robust Z-scores for the channel amplitudes
         amplitude_zscore = np.zeros(self.n_chans_original)
         amplitude_zscore[self.usable_idx] = (chan_amplitudes - amp_median) / amp_sd
 
-        # Flag channels with amplitudes that deviate excessively from the median
         abnormal_amplitude = np.abs(amplitude_zscore) > deviation_threshold
         deviation_channel_mask = np.isnan(amplitude_zscore) | abnormal_amplitude
 
-        # Update names of bad channels by excessive deviation & save additional info
         deviation_channels = self.ch_names_original[deviation_channel_mask]
         self.bad_by_deviation = deviation_channels.tolist()
         self._extra_info["bad_by_deviation"].update(
@@ -515,55 +421,39 @@ class NoisyChannels:
         )
 
     def find_bad_by_hfnoise(self, HF_zscore_threshold=5.0):
-        """Detect channels with abnormally high amounts of high-frequency noise.
+        """Detect channels with much more high-frequency noise than the others.
 
-        The noisiness of a channel is defined as the amplitude of its
-        high-frequency (>50 Hz) components divided by the amplitude of the
-        low-pass filtered signal.
-        A channel is considered "bad-by-high-frequency-noise" if its noisiness
-        is considerably higher than the median channel noisiness, as determined
-        by a robust Z-scoring method and the given Z-score threshold.
-
-        Due to the Nyquist theorem, this method will only attempt bad channel
-        detection if the sample rate of the given signal is above 100 Hz.
+        The noise is the amplitude of the signal above 50 Hz, divided by the amplitude
+        below. At sampling rates of 100 Hz or lower, no channel is flagged.
 
         Parameters
         ----------
         HF_zscore_threshold : float
-            The minimum noisiness z-score of a channel for it to be considered
-            bad-by-high-frequency-noise. Defaults to ``5.0``.
-
+            The robust z-score of the noise above which a channel is bad. Defaults to
+            ``5.0``.
         """
         MAD_TO_SD = 1.4826  # Scales units of MAD to units of SD, assuming normality
-        # Reference: https://stat.ethz.ch/R-manual/R-devel/library/stats/html/mad.html
 
         if self.EEGFiltered is None:
             self.EEGFiltered = self._get_filtered_data()
 
-        # Set default values for noise parameters
         noise_median, noise_sd = (0, 1)
         noise_zscore = np.zeros(self.n_chans_original)
 
-        # If sample rate is high enough, calculate ratio of > 50 Hz amplitude to
-        # < 50 Hz amplitude for each channel and get robust z-scores of values
         if self.sample_rate > 100:
             channels = zip(self.EEGData, self.EEGFiltered)
             noisiness = np.divide(
                 np.array([_mad(ch - filtered) for ch, filtered in channels]),
                 np.array([_mad(filtered) for filtered in self.EEGFiltered]),
             )
-            # NaN-robust z-score: center and spread both use nanmedian
-            # (noisiness may hold NaNs), so this is computed inline rather than
-            # with ``_mad``, which propagates NaNs.
+            # Not `_mad`, because the values may contain NaN
             noise_median = np.nanmedian(noisiness)
             noise_sd = np.nanmedian(np.abs(noisiness - noise_median)) * MAD_TO_SD
             noise_zscore[self.usable_idx] = (noisiness - noise_median) / noise_sd
 
-        # Flag channels with much more high-frequency noise than the median channel
         hf_mask = np.isnan(noise_zscore) | (noise_zscore > HF_zscore_threshold)
         hf_noise_channels = self.ch_names_original[hf_mask]
 
-        # Update names of high-frequency noise channels & save additional info
         self.bad_by_hf_noise = hf_noise_channels.tolist()
         self._extra_info["bad_by_hf_noise"].update(
             {
@@ -576,45 +466,27 @@ class NoisyChannels:
     def find_bad_by_correlation(
         self, correlation_secs=1.0, correlation_threshold=0.4, frac_bad=0.01
     ):
-        """Detect channels that sometimes don't correlate with any other channels.
+        """Detect channels that sometimes do not correlate with any other, and dropouts.
 
-        Channel correlations are calculated by splitting the recording into
-        non-overlapping windows of time (default: 1 second), getting the absolute
-        correlations of each usable channel with every other usable channel for
-        each window, and then finding the highest correlation each channel has
-        with another channel for each window (by taking the 98th percentile of
-        the absolute correlations).
+        The recording is split into windows. A window is bad for a channel if its
+        highest absolute correlation with another channel (the 98th percentile) is below
+        the threshold.
 
-        A correlation window is considered "bad" for a channel if its maximum
-        correlation with another channel is below the provided correlation
-        threshold (default: ``0.4``). A channel is considered "bad-by-correlation"
-        if its fraction of bad correlation windows is above the bad fraction
-        threshold (default: ``0.01``).
-
-        This method also detects channels with intermittent dropouts (i.e.,
-        regions of flat signal). A correlation window is considered flat for a
-        channel if the median absolute deviation (MAD) of its unreferenced
-        signal, after optional detrending but before low-pass filtering, is
-        below ``1e-15`` volts. In MATLAB-strict mode, the MAD of the filtered
-        signal must be exactly zero instead. A channel is considered
-        "bad-by-dropout" if its fraction of flat correlation windows is above
-        the bad fraction threshold (default: ``0.01``).
+        A window is a dropout if the signal is flat: its median absolute deviation,
+        before low-pass filtering and without an average reference, is below ``1e-15``
+        volts. With ``matlab_strict``, that of the filtered signal has to be zero.
 
         Parameters
         ----------
         correlation_secs : float
-            The length (in seconds) of each correlation window. Defaults to ``1.0``.
+            The length of the windows in seconds. Defaults to ``1.0``.
         correlation_threshold : float
-            The lowest maximum inter-channel correlation for a channel to be
-            considered "bad" within a given window. Defaults to ``0.4``.
+            The correlation below which a window is bad. Defaults to ``0.4``.
         frac_bad : float
-            The minimum proportion of bad windows for a channel to be considered
-            "bad-by-correlation" or "bad-by-dropout". Defaults to ``0.01`` (1% of
-            all windows).
-
+            The fraction of bad windows above which a channel is bad-by-correlation, and
+            of dropouts above which it is bad-by-dropout. Defaults to ``0.01``.
         """
         IQR_TO_SD = 0.7413  # Scales units of IQR to units of SD, assuming normality
-        # Reference: https://stat.ethz.ch/R-manual/R-devel/library/stats/html/IQR.html
 
         # Same value as the default flat_threshold; MATLAB PREP requires zero.
         dropout_threshold = 1e-15
@@ -622,27 +494,22 @@ class NoisyChannels:
         if self.EEGFiltered is None:
             self.EEGFiltered = self._get_filtered_data()
 
-        # Determine the number and size (in frames) of correlation windows
         win_size = int(correlation_secs * self.sample_rate)
         win_count = (self.n_samples - 1) // win_size
 
-        # Initialize per-window arrays for each type of noise info calculated below
         max_correlations = np.ones((win_count, self.n_chans_original))
         dropout = np.zeros((win_count, self.n_chans_original), dtype=bool)
         noiselevels = np.zeros((win_count, self.n_chans_original))
         channel_amplitudes = np.zeros((win_count, self.n_chans_original))
 
         for w in range(win_count):
-            # Get both filtered and unfiltered data for the current window
             start, end = (w * win_size, (w + 1) * win_size)
             eeg_filtered = self.EEGFiltered[:, start:end]
             eeg_raw = self.EEGData[:, start:end]
 
-            # Get channel amplitude info for the window
             usable = self.usable_idx.copy()
             channel_amplitudes[w, usable] = _mat_iqr(eeg_raw, axis=1) * IQR_TO_SD
 
-            # Check for any channel dropouts (flat signal) within the window
             eeg_amplitude = _mad(eeg_filtered, axis=1)
             if self.matlab_strict:
                 is_dropout = eeg_amplitude == 0
@@ -653,18 +520,16 @@ class NoisyChannels:
                 is_dropout = _mad(unreferenced, axis=1) < dropout_threshold
             dropout[w, usable] = is_dropout
 
-            # Exclude any dropout chans from further calculations (avoids div-by-zero)
+            # Avoids divisions by zero below
             keep = (eeg_amplitude > 0) & ~is_dropout
             usable[usable] = keep
             eeg_raw = eeg_raw[keep, :]
             eeg_filtered = eeg_filtered[keep, :]
             eeg_amplitude = eeg_amplitude[keep]
 
-            # Get high-frequency noise ratios for the window
             high_freq_amplitude = _mad(eeg_raw - eeg_filtered, axis=1)
             noiselevels[w, usable] = high_freq_amplitude / eeg_amplitude
 
-            # Get inter-channel correlations for the window
             max_correlations[w, dropout[w, :]] = 0
             if eeg_filtered.shape[0] < 2:
                 continue  # No pair of usable channels to correlate.
@@ -672,18 +537,15 @@ class NoisyChannels:
             abs_corr = np.abs(win_correlations - np.diag(np.diag(win_correlations)))
             max_correlations[w, usable] = _mat_quantile(abs_corr, 0.98, axis=0)
 
-        # Flag channels with above-threshold fractions of bad correlation windows
         thresholded_correlations = max_correlations < correlation_threshold
         fraction_bad_corr_windows = np.mean(thresholded_correlations, axis=0)
         bad_correlation_mask = fraction_bad_corr_windows > frac_bad
         bad_correlation_channels = self.ch_names_original[bad_correlation_mask]
 
-        # Flag channels with above-threshold fractions of drop-out windows
         fraction_dropout_windows = np.mean(dropout, axis=0)
         dropout_mask = fraction_dropout_windows > frac_bad
         dropout_channels = self.ch_names_original[dropout_mask]
 
-        # Update names of low-correlation/dropout channels & save additional info
         self.bad_by_correlation = bad_correlation_channels.tolist()
         self.bad_by_dropout = dropout_channels.tolist()
         self._extra_info["bad_by_correlation"] = {
@@ -699,13 +561,7 @@ class NoisyChannels:
         self._extra_info["bad_by_hf_noise"]["noise_levels"] = noiselevels
 
     def find_bad_by_SNR(self):
-        """Detect channels that have a low signal-to-noise ratio.
-
-        Channels are considered "bad-by-SNR" if they are bad by both high-frequency
-        noise and bad by low correlation.
-
-        """
-        # Get names of bad-by-HF-noise and bad-by-correlation channels
+        """Detect channels that are bad by both high-frequency noise and correlation."""
         if not len(self._extra_info["bad_by_hf_noise"]) > 1:
             self.find_bad_by_hfnoise()
         if not len(self._extra_info["bad_by_correlation"]) and self.correlation:
@@ -713,47 +569,34 @@ class NoisyChannels:
         bad_by_hf = set(self.bad_by_hf_noise)
         bad_by_corr = set(self.bad_by_correlation)
 
-        # Flag channels bad by both HF noise and low correlation as bad by low SNR
         self.bad_by_SNR = list(bad_by_corr.intersection(bad_by_hf))
 
     def find_bad_by_PSD(self, zscore_threshold=3.0, fmin=1.0, fmax=45.0):
-        """Detect channels with abnormally high power spectral density.
+        """Detect channels with an abnormally high power spectral density (PSD).
 
-        This is a PyPREP-only method not present in the original MATLAB PREP.
+        This method is not part of MATLAB PREP. A channel is bad if
 
-        A channel is considered "bad-by-psd" if:
+        - its power is much higher than that of the others in one of three bands (up to
+          15 Hz, 15 to 30 Hz, and above 30 Hz), or
+        - its mean log power is more than 8 dB higher in the high band than in the low
+          band, which is unusual for EEG and suggests muscle artifacts or a bad contact.
 
-        1. Its power in any frequency band (low: 1-15 Hz, mid: 15-30 Hz,
-           high: 30-45 Hz) is abnormally HIGH compared to other channels, OR
-        2. The mean log power in its high-frequency band is more than 8 dB above
-           that in its low-frequency band (violating the typical 1/f spectral
-           profile of EEG).
-
-        Note: Only excess power (positive z-scores) is flagged, as abnormally
-        low power could reflect normal topographic variation.
-
-        PSD is computed using Welch's method over the specified frequency range.
-        The default range (1-45 Hz) excludes line noise frequencies (50/60 Hz).
+        Low power is not flagged, because it can reflect normal differences between
+        channels.
 
         Parameters
         ----------
-        zscore_threshold : float, optional
-            The minimum z-score of a channel's band power for it to be
-            considered bad-by-psd. Defaults to ``3.0``.
-        fmin : float, optional
-            The lower frequency bound (in Hz) for PSD computation.
-            Defaults to ``1.0``.
-        fmax : float, optional
-            The upper frequency bound (in Hz) for PSD computation. The default
-            of ``45.0`` excludes 50/60 Hz line noise from the analysis.
-
+        zscore_threshold : float
+            The robust z-score of the power in a band above which a channel is bad.
+            Defaults to ``3.0``.
+        fmin, fmax : float
+            The frequency range in Hz. Defaults to ``1.0`` and ``45.0``, which excludes
+            line noise.
         """
         MAD_TO_SD = 1.4826  # Scales units of MAD to units of SD, assuming normality
-        # Reference: https://stat.ethz.ch/R-manual/R-devel/library/stats/html/mad.html
 
         fmax = min(fmax, self.sample_rate / 2)
 
-        # Define frequency bands (in Hz)
         BAND_LOW = (fmin, 15.0)  # ~ delta, theta, alpha
         BAND_MID = (15.0, 30.0)  # ~ beta
         BAND_HIGH = (30.0, fmax)  # ~ gamma
@@ -762,7 +605,6 @@ class NoisyChannels:
         if self.EEGFiltered is None:
             self.EEGFiltered = self._get_filtered_data()
 
-        # Create a temporary Raw object from filtered data for PSD computation
         info = mne.create_info(
             ch_names=self.ch_names_new.tolist(),
             sfreq=self.sample_rate,
@@ -770,7 +612,6 @@ class NoisyChannels:
         )
         raw_filtered = mne.io.RawArray(self.EEGFiltered, info, verbose=False)
 
-        # Compute PSD using Welch method and convert to log scale (dB)
         psd = raw_filtered.compute_psd(
             method="welch", fmin=fmin, fmax=fmax, verbose=False
         )
@@ -778,28 +619,23 @@ class NoisyChannels:
         freqs = psd.freqs
         log_psd = 10 * np.log10(psd_data)
 
-        # Get frequency indices for each band
         idx_low = (freqs >= BAND_LOW[0]) & (freqs < BAND_LOW[1])
         idx_mid = (freqs >= BAND_MID[0]) & (freqs < BAND_MID[1])
         idx_high = (freqs >= BAND_HIGH[0]) & (freqs <= BAND_HIGH[1])
 
-        # Compute band power (mean of log PSD within each band) for each channel.
         # The bands differ in their number of frequencies, so sums are not comparable
         band_power_low = np.mean(log_psd[:, idx_low], axis=1)
         band_power_mid = np.mean(log_psd[:, idx_mid], axis=1)
         band_power_high = np.mean(log_psd[:, idx_high], axis=1)
 
         def robust_zscore(values):
-            """Compute robust z-scores using MAD."""
+            """Compute z-scores with the median and the median absolute deviation."""
             median = np.median(values)
             sd = _mad(values) * MAD_TO_SD
             if sd > 0:
                 return (values - median) / sd
             return np.zeros_like(values)
 
-        # Criterion 1: Outlier with abnormally HIGH power in any band
-        # Note: Only positive z-scores (excess power) are flagged, as low power
-        # could reflect normal topographic variation rather than a bad channel
         zscore_low = robust_zscore(band_power_low)
         zscore_mid = robust_zscore(band_power_mid)
         zscore_high = robust_zscore(band_power_high)
@@ -810,13 +646,10 @@ class NoisyChannels:
             | (zscore_high > zscore_threshold)
         )
 
-        # Criterion 2: 1/f violation (high freq band is more than 8 dB above low freq
-        # band). This is unusual for normal EEG and suggests muscle artifact or bad
-        # contact. Smaller differences are common after average referencing.
+        # Smaller differences are common after average referencing
         bad_by_1f_violation = band_power_high - band_power_low > ONE_F_MARGIN_DB
 
-        # Criterion 3: Abnormal band ratios compared to other channels
-        # Use small epsilon to avoid division by zero
+        # Only for diagnostics: too sensitive to decide that a channel is bad
         eps = np.finfo(float).eps
         ratio_low_mid = band_power_low / (band_power_mid + eps)
         ratio_low_high = band_power_low / (band_power_high + eps)
@@ -832,24 +665,18 @@ class NoisyChannels:
             | (np.abs(zscore_ratio_mid_high) > zscore_threshold)
         )
 
-        # Combine criteria (bad if ANY criterion is met)
-        # Note: bad_by_ratio is computed for diagnostics but not used in final
-        # decision as it tends to be overly sensitive and theoretically debatable
         bad_by_psd_usable = bad_by_band | bad_by_1f_violation
 
-        # Map back to original channel indices
         psd_channel_mask = np.zeros(self.n_chans_original, dtype=bool)
         psd_channel_mask[self.usable_idx] = bad_by_psd_usable
         abnormal_psd_channels = self.ch_names_original[psd_channel_mask]
 
-        # Compute combined z-score for reporting (max absolute z-score across bands)
         psd_zscore = np.zeros(self.n_chans_original)
         max_band_zscore = np.maximum(
             np.abs(zscore_low), np.maximum(np.abs(zscore_mid), np.abs(zscore_high))
         )
         psd_zscore[self.usable_idx] = max_band_zscore
 
-        # Update names of bad channels by abnormal PSD & save additional info
         self.bad_by_psd = abnormal_psd_channels.tolist()
         self._extra_info["bad_by_psd"].update(
             {
@@ -876,77 +703,37 @@ class NoisyChannels:
         channel_wise=None,
         max_chunk_size=None,
     ):
-        """Detect channels that are predicted poorly by other channels.
+        """Detect channels that are not predicted well by the other channels.
 
-        This method uses a random sample consensus approach (RANSAC, see [1]_,
-        and a short discussion in [2]_) to try and predict what the signal should
-        be for each channel based on the signals and spatial locations of other
-        currently-good channels. Channels already flagged by correlation,
-        deviation, or dropout are neither used as predictors nor judged, so an
-        empty ``bad_by_ransac`` says nothing about them. RANSAC correlations are
-        calculated by splitting
-        the recording into non-overlapping windows of time (default: 5 seconds)
-        and correlating each channel's RANSAC-predicted signal with its actual
-        signal within each window.
+        See :func:`~pyprep.ransac.find_bad_by_ransac` for the method. Channels that are
+        already flagged by deviation, correlation, or dropout are neither used nor
+        tested, so run these methods first. An empty ``bad_by_ransac`` says nothing
+        about them.
 
-        A RANSAC window is considered "bad" for a channel if its predicted signal
-        vs. actual signal correlation falls below the given correlation threshold
-        (default: ``0.75``). A channel is considered "bad-by-RANSAC" if its fraction
-        of bad RANSAC windows is above the given threshold (default: ``0.4``).
-
-        Due to its random sampling component, the channels identified as
-        "bad-by-RANSAC" may vary slightly between calls of this method.
-        Additionally, bad channels may vary between different montages given that
-        RANSAC's signal predictions are based on the spatial coordinates of each
-        electrode, relative to the center of the head.
-
-        This method is a wrapper for the :func:`~pyprep.ransac.find_bad_by_ransac`
-        function. If too few good channels are left, it logs a warning and sets
-        the ``ransac_performed`` attribute to ``False``.
-
-        .. warning:: For optimal performance, RANSAC requires that channels bad by
-                     deviation, correlation, and/or dropout have already been
-                     flagged. Otherwise RANSAC will attempt to use those channels
-                     when making signal predictions, decreasing accuracy and thus
-                     increasing the likelihood of false positives.
+        If too few good channels are left, a warning is logged and the attribute
+        ``ransac_performed`` is ``False``.
 
         Parameters
         ----------
         n_samples : int
-            Number of random channel samples to use for RANSAC. Defaults
-            to ``50``.
+            The number of random subsets of channels. Defaults to ``50``.
         sample_prop : float
-            Proportion of usable channels to use for signal prediction per RANSAC
-            sample. This needs to be in the range [0, 1], where 0 would mean no
-            channels would be used and 1 would mean all channels would be used
-            (neither of which would be useful values). Defaults to ``0.25``
-            (e.g., 16 channels per sample for a 64-channel dataset).
+            The size of a subset, as a fraction of the usable channels. Defaults to
+            ``0.25``.
         corr_thresh : float
-            The minimum predicted vs. actual signal correlation for a channel to
-            be considered good within a given RANSAC window. Defaults
-            to ``0.75``.
+            The correlation with the prediction below which a window is bad. Defaults to
+            ``0.75``.
         frac_bad : float
-            The minimum fraction of bad (i.e., below-threshold) RANSAC windows
-            for a channel to be considered bad-by-RANSAC. Defaults to ``0.4``.
+            The fraction of bad windows above which a channel is bad. Defaults to
+            ``0.4``.
         corr_window_secs : float
-            The duration (in seconds) of each RANSAC correlation window. Defaults
-            to 5 seconds. A recording that is not longer than one window has no
-            correlation window, so that no channel is flagged.
+            The length of the windows in seconds. In recordings that are not longer than
+            one window, no channel is flagged. Defaults to ``5.0``.
         channel_wise, max_chunk_size : None
             Have no effect.
 
             .. deprecated:: 0.11.0
                 These parameters will be removed in version 0.13.0.
-
-        References
-        ----------
-        .. [1] Fischler, M.A., Bolles, R.C. (1981). Random sample consensus: A
-            Paradigm for Model Fitting with Applications to Image Analysis and
-            Automated Cartography. Communications of the ACM, 24, 381-395
-        .. [2] Jas, M., Engemann, D.A., Bekhti, Y., Raimondo, F., Gramfort, A.
-            (2017). Autoreject: Automated Artifact Rejection for MEG and EEG
-            Data. NeuroImage, 159, 417-429
-
         """
         if self.EEGFiltered is None:
             self.EEGFiltered = self._get_filtered_data()
@@ -965,7 +752,7 @@ class NoisyChannels:
 
         chn_pos = self.raw_mne._get_channel_positions(self.raw_mne.ch_names)
         if not self.matlab_strict:
-            # MNE's coordinates start between the ears, below the center of the head
+            # The origin of MNE's coordinates is below the center of the head
             known = ~np.isnan(chn_pos).any(axis=1)
             chn_pos = chn_pos - _fit_sphere(chn_pos[known])[1]
 
@@ -990,7 +777,6 @@ class NoisyChannels:
             return
         self.ransac_performed = True
 
-        # Reshape correlation matrix to match original channel count
         n_ransac_windows = ch_correlations_usable.shape[0]
         ch_correlations = np.ones((n_ransac_windows, self.n_chans_original))
         ch_correlations[:, self.usable_idx] = ch_correlations_usable

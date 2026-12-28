@@ -16,129 +16,90 @@ from pyprep.utils import _find_dropouts, _warn_channel_wise
 
 
 class PrepPipeline:
-    """Early stage preprocessing (PREP) of EEG data.
-
-    This class implements the functionality  of the PREP (preprocessing
-    pipeline) for EEG data described in [1]_.
+    """Early stage preprocessing (PREP) of EEG data, as described in [1]_.
 
     Parameters
     ----------
     raw : mne.io.Raw
-        The data. Channel types must be correctly assigned (e.g.,
-        ocular channels are assigned the type 'eog').
+        The data, with correct channel types (e.g., 'eog' for ocular channels).
     prep_params : dict
-        Parameters of PREP which include at least the following keys:
+        The settings of PREP. Other keys than these are ignored, with a warning.
 
-        - ref_chs : {list, np.ndarray, 'eeg'}
-            - A list of channel names to be used for rereferencing.
-              These channels will be used to construct the reference
-              signal.
-              Can be a str 'eeg' to use all EEG channels, which is recommended.
-              For another reference, such as the mastoids, also use 'eeg' here,
-              and call :meth:`mne.io.Raw.set_eeg_reference` on the output.
-        - reref_chs : {list, np.ndarray, 'eeg'}
-            - A list of channel names to define from which channels the
-              reference signal will be subtracted.
-              Can be a str 'eeg' to use all EEG channels.
-        - line_freqs : {np.ndarray, list}
-            - list of floats indicating frequencies to be removed.
-              For example, for 60Hz you may specify
-              ``np.arange(60, sfreq / 2, 60)``. Specify an empty list to
-              skip the line noise removal step.
+        - ref_chs : list of str | np.ndarray | 'eeg'
+            - The channels that the reference is computed from. We recommend 'eeg' for
+              all EEG channels, also if you want another reference: then call
+              :meth:`mne.io.Raw.set_eeg_reference` on the output.
+        - reref_chs : list of str | np.ndarray | 'eeg'
+            - The channels that the reference is subtracted from.
+        - line_freqs : list of float | np.ndarray
+            - The frequencies of the line noise in Hz, for example
+              ``np.arange(60, sfreq / 2, 60)``. An empty list skips this stage.
         - max_iterations : int | None
-            - Limits the iterations of robust referencing, see
-              :meth:`robust_reference`. Defaults to ``4``, which ``None`` stands
-              for as well.
-
-        Other keys are ignored, with a warning.
+            - Limits the iterations of :meth:`robust_reference`. ``None`` and a missing
+              key stand for ``4``.
     montage : mne.channels.DigMontage
-        Digital montage of EEG data.
+        The electrode positions.
     ransac : bool
-        Whether or not to use RANSAC for noisy channel detection in addition to
-        the other methods in :class:`~pyprep.NoisyChannels`. RANSAC can detect
-        bad channels that other methods are unable to catch, but also slows down
-        noisy channel detection considerably. Defaults to ``True``.
+        Whether to use RANSAC, which finds bad channels that the other methods miss, but
+        is slow. Defaults to ``True``.
     channel_wise, max_chunk_size : None
         Have no effect.
 
         .. deprecated:: 0.11.0
             These parameters will be removed in version 0.13.0.
-    random_state : {int, None, np.random.RandomState} | None
-        The random seed at which to initialize the class. This can be ``None``,
-        an integer, or a :class:`~numpy.random.RandomState` object. If ``None``,
-        NumPy's global random state is used. Defaults to ``None``.
-    filter_kwargs : {dict, None} | None
-        Optional keywords arguments to be passed on to mne.filter.notch_filter.
-        Do not set the "x", "Fs", and "freqs" arguments via the filter_kwargs
-        parameter, but use the "raw" and "prep_params" parameters instead.
-        The given arguments replace all of pyprep's filter settings: without
-        a "method" key, MNE's default FIR notch filter is used.
-        The "copy" argument is ignored, because the filter always has to work
-        on a copy of the data.
-        If None is passed, the pyprep default settings for filtering are used
-        instead.
-    reject_by_annotation : {None, 'omit'} | None
-        How to handle BAD-annotated time segments (annotations starting with
-        "BAD" or "bad") during channel quality assessment. If ``'omit'``,
-        clean segments are filtered separately, then concatenated for channel
-        quality assessment. Segments too short for the multitaper notch are
-        left unchanged at the line-noise removal stage, with a warning.
-        If ``None`` (default), annotations are ignored and the
-        full recording is used. This is useful when recordings contain breaks
-        or movement artifacts that shouldn't influence channel rejection
-        decisions.
+    random_state : int | np.random.RandomState | None
+        The random seed for RANSAC. If ``None`` (default), NumPy's global random state
+        is used.
+    filter_kwargs : dict | None
+        Arguments for :func:`mne.filter.notch_filter`, except for "x", "Fs", "freqs",
+        and "copy". They replace all of pyprep's settings: without a "method", MNE's
+        default FIR filter is used. If ``None`` (default), pyprep's settings are used.
+    reject_by_annotation : 'omit' | None
+        If ``'omit'``, segments with annotations that start with "bad" in any case do
+        not influence which channels are bad, and are not used by the filters. They stay
+        in the output and are re-referenced and interpolated, but keep their line noise,
+        as do clean segments that are too short for the filter. If ``None`` (default),
+        annotations are ignored.
     matlab_strict : bool
-        Whether or not PyPREP should strictly follow MATLAB PREP's internal
-        math, ignoring any improvements made in PyPREP over the original code
-        (see :ref:`matlab-diffs` for more details). Defaults to ``False``.
-
-    Notes
-    -----
-    With ``reject_by_annotation="omit"``, BAD segments stay in the output. They
-    are re-referenced and interpolated like the other data, but keep their line
-    noise.
+        Whether to follow MATLAB PREP where PyPREP deviates from it, see
+        :ref:`matlab-diffs`. Defaults to ``False``.
 
     Attributes
     ----------
     raw : mne.io.Raw
-        The data including eeg and non eeg channels, with all eeg channels
-        first. It is unprocessed if accessed before the fit method, processed
-        if accessed after a successful fit method.
+        All channels, with the EEG channels first. Processed after :meth:`fit`.
     raw_eeg : mne.io.Raw
-        The only-eeg part of the data. It is unprocessed if accessed before
-        the fit method, processed if accessed after a successful fit method.
-    raw_non_eeg : {mne.io.Raw, None}
-        The non-eeg part of the data. It is not processed when calling
-        the fit method. If the input was only EEG it will be None.
+        The EEG channels. Processed after :meth:`fit`.
+    raw_non_eeg : mne.io.Raw | None
+        The other channels, which are never processed, or ``None`` if there are none.
     noisy_channels_original : dict
-       Detailed bad channels in each criteria before robust reference.
+        Bad channels per criterion, before robust referencing.
     noisy_channels_before_interpolation : dict
-        Detailed bad channels in each criteria just before interpolation.
+        Bad channels per criterion, after robust referencing.
     noisy_channels_after_interpolation : dict
-        Detailed bad channels in each criteria just after interpolation.
-    bad_before_interpolation : list
-        bad channels after robust reference but before interpolation, including
-        those that were flat, almost dead, or bad by SNR or dropout in the original
-        recording
+        Bad channels per criterion, after interpolation.
+    bad_before_interpolation : list of str
+        Bad channels after robust referencing, and channels that were already unusable
+        before: flat, almost dead, with NaN, marked as bad, or bad by SNR or dropout.
     EEG_before_interpolation : np.ndarray
-        EEG data in volts before the interpolation
+        The referenced EEG data before interpolation, in volts.
     reference_before_interpolation : np.ndarray
-        Reference signal in volts before interpolation.
+        The reference signal before interpolation, in volts.
     reference_after_interpolation : np.ndarray
-        Reference signal in volts after interpolation.
-    interpolated_channels : list
-        Names of the interpolated channels.
-    still_noisy_channels : list
-        Names of the noisy channels after interpolation.
+        The reference signal after interpolation, in volts.
+    interpolated_channels : list of str
+        The interpolated channels.
+    still_noisy_channels : list of str
+        Bad channels after interpolation.
     ransac_performed : bool
-        ``False`` if RANSAC was switched off, or if it was skipped in at least one
-        round of bad channel detection because too few good channels were left.
+        ``False`` if RANSAC was switched off, or skipped at least once because too few
+        good channels were left.
 
     References
     ----------
     .. [1] Bigdely-Shamlo, N., Mullen, T., Kothe, C., Su, K. M., Robbins, K. A.
-       (2015). The PREP pipeline: standardized preprocessing for large-scale
-       EEG analysis. Frontiers in Neuroinformatics, 9, 16.
+       (2015). The PREP pipeline: standardized preprocessing for large-scale EEG
+       analysis. Frontiers in Neuroinformatics, 9, 16.
 
     """
 
@@ -160,7 +121,6 @@ class PrepPipeline:
         raw.load_data()
         self.raw_eeg = raw.copy()
 
-        # split eeg and non eeg channels
         self.ch_names_all = raw.ch_names.copy()
         self.ch_types_all = raw.get_channel_types()
         self.ch_names_eeg = [
@@ -182,7 +142,6 @@ class PrepPipeline:
 
         self.raw_eeg.set_montage(montage)
         # raw_non_eeg may not be compatible with the montage
-        # so it is not set for that object
 
         self.EEG_raw = self.raw_eeg.get_data()
         self.prep_params = prep_params.copy()
@@ -209,7 +168,6 @@ class PrepPipeline:
         self.filter_kwargs = filter_kwargs
         self.matlab_strict = matlab_strict
 
-        # Initialize attributes to be filled in later
         self._line_noise_removed = False
         self.noisy_channels_original = None
         self.noisy_channels_before_interpolation = None
@@ -224,7 +182,7 @@ class PrepPipeline:
 
     @property
     def raw(self):
-        """Return a version of self.raw_eeg that includes the non-eeg channels."""
+        """Return all channels, with the EEG channels first."""
         full_raw = self.raw_eeg.copy()
         if self.raw_non_eeg is None:
             return full_raw
@@ -234,23 +192,15 @@ class PrepPipeline:
     def remove_line_noise(self, line_freqs=None):
         """Remove line noise from all EEG channels.
 
-        Line noise is removed by detrending the signal, applying a notch filter,
-        and adding the slow drifts back. By default the notch filter uses MNE's
-        ``spectrum_fit`` method, which attempts to isolate and remove line noise
-        while preserving unrelated background signal in the same frequency ranges
-        (to minimize distortions in the power-spectral density). The filter can be
-        configured via the ``filter_kwargs`` argument of :class:`PrepPipeline`.
-
-        An empty list of frequencies skips the stage.
+        The notch filter runs on the detrended signal, and the slow drifts are added
+        back afterwards. By default, it uses MNE's ``spectrum_fit`` method, which
+        preserves the background signal at the same frequencies.
 
         Parameters
         ----------
-        line_freqs : {np.ndarray, list, None}, optional
-            A list of the frequencies (in Hz) at which line noise should be removed
-            (e.g., ``np.arange(60, sfreq / 2, 60)`` for a recording with a powerline
-            noise of 60 Hz). If ``None`` (default), the ``"line_freqs"`` entry of the
-            ``prep_params`` passed to :class:`PrepPipeline` is used.
-
+        line_freqs : list of float | np.ndarray | None
+            The frequencies in Hz. An empty list skips this stage. If ``None``
+            (default), they are taken from ``prep_params``.
         """
         if line_freqs is None:
             line_freqs = self.prep_params["line_freqs"]
@@ -258,8 +208,6 @@ class PrepPipeline:
             self._line_noise_removed = True
             return
 
-        # Remove line noise. When no filter kwargs are given, fall back to PREP's
-        # default ``spectrum_fit`` settings; otherwise use the provided kwargs.
         filter_kwargs = self.filter_kwargs
         if filter_kwargs is None:
             filter_kwargs = dict(
@@ -286,8 +234,7 @@ class PrepPipeline:
             self.EEG_new = removeTrend(
                 self.EEG_raw, self.sfreq, matlab_strict=self.matlab_strict
             )
-            # Filtering in place would overwrite EEG_new, which is still needed
-            # below to add the slow drifts back.
+            # EEG_new is needed below to add the slow drifts back
             self.EEG_clean = mne.filter.notch_filter(
                 self.EEG_new,
                 self.sfreq,
@@ -300,7 +247,6 @@ class PrepPipeline:
             self.EEG_new = self.EEG_raw.copy()
             self.EEG_clean = self.EEG_raw.copy()
             self.EEG = self.EEG_raw.copy()
-            # The notch operates on a private buffer, never on the caller's data.
             notch_kwargs = dict(filter_kwargs, copy=False)
             skipped = 0
             for span in spans:
@@ -331,38 +277,22 @@ class PrepPipeline:
         self._line_noise_removed = True
 
     def robust_reference(self, max_iterations=None, interpolate_bads=True):
-        """Perform robust referencing on the EEG signal and detect bad channels.
+        """Estimate a reference without bad channels, subtract it, and interpolate them.
 
-        This method uses an iterative approach to estimate a robust average
-        reference signal free of contamination from bad channels, as detected
-        automatically using the methods of :class:`~pyprep.NoisyChannels`. Once
-        estimated, the robust average reference is applied to the data and bad
-        channel detection is re-run to flag any noisy or unusable channels
-        post-reference.
-
-        By default, this method will also interpolate the signals of any channels
-        detected as bad following robust referencing, re-reference the data
-        accordingly, and re-detect any remaining bad channels.
-
-        As in MATLAB PREP, channels that are bad-by-SNR in the first detection,
-        before referencing, are left out of the reference and are always
-        interpolated, even if they are not flagged anymore after referencing.
+        Channels that are unusable before referencing (e.g., flat or bad-by-SNR) are
+        always interpolated, even if they are not flagged anymore afterwards, as in
+        MATLAB PREP.
 
         Parameters
         ----------
-        max_iterations : {int, None}, optional
-            The number of iterations allowed beyond the first: the reference is
-            updated at most ``max_iterations + 1`` times. Iterations stop earlier
-            if the set of bad channels no longer changes, but not before the second
-            update (unless ``max_iterations=0``). One more round of noisy channel
-            detection is run than there are updates, so at least three for
-            ``max_iterations >= 1``. If ``None`` (default), the
-            ``"max_iterations"`` entry of the ``prep_params`` passed to
-            :class:`PrepPipeline` is used.
-        interpolate_bads : bool, optional
-            Whether or not any remaining bad channels following robust referencing
-            should be interpolated or left as-is. Defaults to ``True``.
-
+        max_iterations : int | None
+            The reference is updated until the bad channels no longer change, but at
+            most ``max_iterations + 1`` times, and at least twice unless
+            ``max_iterations=0``. If ``None`` (default), the value is taken from
+            ``prep_params``.
+        interpolate_bads : bool
+            Whether to interpolate the channels that are bad after referencing. Defaults
+            to ``True``.
         """
         if max_iterations is None:
             max_iterations = self.prep_params["max_iterations"]
@@ -376,7 +306,6 @@ class PrepPipeline:
                 stacklevel=2,
             )
 
-        # Perform robust referencing on the signal
         reference = Reference(
             self.raw_eeg,
             self.prep_params,
@@ -407,10 +336,7 @@ class PrepPipeline:
 
     def fit(self):
         """Run the whole PREP pipeline."""
-        # Step 1: Adaptive line noise removal
         self.remove_line_noise()
-
-        # Step 2: Robust Referencing
         self.robust_reference(self.prep_params["max_iterations"])
 
         return self
