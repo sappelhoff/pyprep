@@ -71,6 +71,7 @@ Doc
 - Added a short :ref:`user guide <user_guide>` with a quickstart and the use of :class:`~pyprep.NoisyChannels` on its own, by `Stefan Appelhoff`_ (:gh:`131`, :gh:`248`)
 - Documented how many rounds robust referencing runs (:gh:`54`) and that channels bad-by-SNR before referencing are always interpolated (:gh:`94`), as in MATLAB PREP, by `Stefan Appelhoff`_ (:gh:`248`)
 - Corrected docstrings and :ref:`matlab-diffs`, among others: the data attributes of :class:`~pyprep.PrepPipeline` are in volts, which channels RANSAC predicts, the first reference estimate, the high-frequency noise and PSD criteria, the two interpolation methods, the random state used for ``random_state=None``, and the reach of ``reject_by_annotation``, by `Stefan Appelhoff`_ (:gh:`248`)
+- Added examples on :ref:`finding bad channels without running all of PREP <sphx_glr_auto_examples_run_bad_channel_detection.py>` and :ref:`restoring the recording reference after PREP <sphx_glr_auto_examples_run_restore_reference.py>`. The first one replaces the ``run_ransac`` example. The ``run_full_prep`` example now uses a recording with fewer bad channels, by `Stefan Appelhoff`_ (:gh:`244`)
 
 .. _changes_0_10_0:
 

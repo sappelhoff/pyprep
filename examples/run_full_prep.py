@@ -4,8 +4,8 @@ Run the full PREP
 =================
 
 
-In this example we show how to run the full PREP pipeline on a noisy EEG
-recording using :class:`~pyprep.PrepPipeline`, inspect which channels it flags
+In this example we show how to run the full PREP pipeline on an EEG recording
+using :class:`~pyprep.PrepPipeline`, inspect which channels it flags
 as bad, and visualize the effect of cleaning.
 
 .. currentmodule:: pyprep
@@ -28,9 +28,9 @@ from pyprep.prep_pipeline import PrepPipeline
 # Load some data
 # --------------
 #
-# We use subject 4, run 1 from the PhysioNet BCI2000 (eegbci) dataset. This is
-# a fairly noisy recording, which makes it a good candidate for demonstrating
-# PREP. The data are 64-channel EEG sampled at 160 Hz.
+# We use subject 1, run 1 from the PhysioNet BCI2000 (eegbci) dataset. This is
+# a recording of ordinary quality with only a few bad channels. The data are
+# 64-channel EEG sampled at 160 Hz.
 #
 # pyprep configures no logging of its own, so we ask it for ``"INFO"`` here to
 # see what each step decides. MNE is loud at ``"INFO"``, so we turn it down.
@@ -38,7 +38,7 @@ from pyprep.prep_pipeline import PrepPipeline
 mne.set_log_level("warning")
 pyprep.setup_logging("info")
 
-edf_fpath = eegbci.load_data(subjects=4, runs=1, update_path=True)[0]
+edf_fpath = eegbci.load_data(subjects=1, runs=1, update_path=True)[0]
 raw = mne.io.read_raw_edf(edf_fpath, preload=True)
 
 # The eegbci data ships with non-standard channel names, so we fix them and
@@ -99,6 +99,9 @@ prep.fit()
 #   are reported, not re-interpolated, so you can decide whether to drop them or
 #   handle them manually. An empty list is the ideal outcome.
 #
+# A channel can be bad in the raw data, but fine after robust referencing, or the
+# other way around. So neither of the first two lists has to contain the other.
+#
 # We coerce the names to plain ``str`` purely for tidy printing: some detection
 # methods return channel names as ``numpy.str_`` (e.g. RANSAC, which indexes a
 # NumPy array of names), so the raw lists can mix ``'Fp1'`` and ``np.str_('F7')``.
@@ -115,9 +118,8 @@ print(f"Still noisy afterwards:  {still_noisy}")
 # ----------------------------
 #
 # A power spectral density (PSD) plot is a compact way to see what PREP did.
-# Compared to the raw data, the cleaned data should show the 60 Hz line-noise
-# peak removed and a tighter spread across channels (bad channels no longer
-# stick out, having been interpolated from their neighbors).
+# The line-noise peak at 60 Hz is gone. The channel that stuck out between 40 and
+# 50 Hz is gone as well, because it was interpolated from its neighbors.
 
 fig, axs = plt.subplots(
     1, 2, figsize=(12, 4), sharex=True, sharey=True, constrained_layout=True
@@ -129,6 +131,9 @@ axs[0].set_title("Before PREP")
 prep.raw.compute_psd(fmax=80).plot(axes=axs[1], show=False)
 axs[1].set_title("After PREP")
 
+for ax in axs:
+    ax.set_xlabel("Frequency (Hz)")
+
 ###############################################################################
 # A time-domain view before/after
 # --------------------------------
@@ -139,11 +144,13 @@ axs[1].set_title("After PREP")
 # neighbors. (Line-noise removal and re-referencing also change the traces, but
 # their effect is subtler and better appreciated in the PSD above.)
 #
-# Below we plot the first interpolated channel over a short window. The "before"
-# trace is the untouched recording (so it still contains drift and line noise),
-# while the "after" trace is the fully cleaned, interpolated signal.
+# Below we plot a short window of the interpolated channel that had the most power
+# between 40 and 50 Hz. The "before" trace is the untouched recording (so it still
+# contains drift and line noise), while the "after" trace is the fully cleaned,
+# interpolated signal.
 
-ch = interpolated[0]
+psd = raw_before.compute_psd(fmin=40, fmax=50, picks=interpolated)
+ch = psd.ch_names[psd.get_data().mean(axis=1).argmax()]
 tmax = 5.0  # seconds
 window = raw_before.times <= tmax
 times = raw_before.times[window]
