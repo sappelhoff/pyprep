@@ -13,6 +13,7 @@ from mne.surface import _normalize_vectors
 from numpy.polynomial.legendre import legval
 from psutil import virtual_memory
 from scipy import linalg
+from scipy.ndimage import maximum_filter1d, minimum_filter1d
 from scipy.signal import firwin, lfilter, lfilter_zi
 
 
@@ -604,3 +605,13 @@ def _warn_channel_wise(channel_wise, max_chunk_size):
             FutureWarning,
             stacklevel=3,
         )
+
+
+def _find_dropouts(data, sfreq):
+    """Find samples where a channel is constant for a second and others are not."""
+    size = int(sfreq) | 1  # an odd size centers the filters
+    constant = np.abs(np.diff(data, prepend=np.nan)) <= 1e-15
+    constant = minimum_filter1d(constant, size, mode="constant")
+    constant = maximum_filter1d(constant, size, mode="constant")
+    # A pause in all channels says nothing about a single one
+    return constant & ~(constant | np.isnan(data)).all(axis=0)

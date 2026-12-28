@@ -293,6 +293,13 @@ currently not factored into the full set of "bad" channels to be interpolated.
 By contrast, PyPREP will detect and interpolate any bad-by-dropout channels
 detected during robust referencing.
 
+Channels with dropouts and channels that are almost dead (less than 1% of the
+median channel amplitude) in the first pass of noisy channel detection are also
+marked as "unusable". They contain the inverted reference signal after
+re-referencing, and may not be detected anymore. For the same reason, PyPREP
+leaves dropouts as recorded when it removes line noise. With
+``matlab_strict=True``, PyPREP behaves like MATLAB PREP.
+
 
 Bad channel interpolation
 ^^^^^^^^^^^^^^^^^^^^^^^^^

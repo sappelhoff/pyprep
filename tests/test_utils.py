@@ -11,6 +11,7 @@ from pyprep.utils import (
     _correlate_arrays,
     _eeglab_create_highpass,
     _filter_design,
+    _find_dropouts,
     _get_random_subset,
     _mad,
     _mat_iqr,
@@ -190,3 +191,20 @@ def test_mad():
     data[0, 0] = np.nan
     assert np.isnan(_mad(data, axis=1)[0])
     assert not np.isnan(_mad(data, axis=1)[1])
+
+
+def test_find_dropouts():
+    """Find constant stretches of single channels that last for a second."""
+    data = np.cumsum(np.ones((3, 1000)), axis=1) * 1e-6
+    data[0, 200:310] = 5e-3  # a held value
+    data[0, 400:490] = 0  # shorter than a second
+    data[1, 450:650] = 0  # a dropout that continues in the pause
+    data[:, 600:800] = 0  # a pause in all channels
+    data[2, 820:930] = np.nan
+    data[:2, 820:930] = 0  # a pause while the third channel has no data
+    expected = np.zeros(data.shape, dtype=bool)
+    # The first sample of a stretch differs from the one before
+    expected[0, 201:310] = True
+    expected[1, 451:601] = True
+    actual = _find_dropouts(data, sfreq=100)
+    np.testing.assert_array_equal(actual, expected)

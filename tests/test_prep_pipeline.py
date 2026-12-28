@@ -523,3 +523,47 @@ def test_fit_and_stage_accept_the_same_line_freqs(montage, line_freqs):
     np.testing.assert_array_equal(stage.raw_eeg.get_data(), result)
     skipped = line_freqs is not None and np.size(line_freqs) == 0
     assert np.array_equal(result, data) == skipped
+
+
+@pytest.mark.parametrize("line_freqs", [[], [60]])
+@pytest.mark.parametrize("matlab_strict", [False, True])
+def test_dropout_is_interpolated(raw_clean, montage, line_freqs, matlab_strict):
+    """A channel that is flat for a while is interpolated, except in strict mode."""
+    raw = raw_clean.copy()
+    channel = raw.ch_names[31]
+    start, stop = raw.time_as_index([20, 30])
+    raw._data[31, start:stop] = 0
+    prep_params = {"ref_chs": "eeg", "reref_chs": "eeg", "line_freqs": line_freqs}
+
+    prep = PrepPipeline(
+        raw,
+        prep_params,
+        montage,
+        ransac=False,
+        random_state=42,
+        matlab_strict=matlab_strict,
+    ).fit()
+
+    # Line-noise removal hides the dropout in strict mode
+    detected = not matlab_strict or not line_freqs
+    assert (channel in prep.noisy_channels_original["bad_by_dropout"]) == detected
+    assert (channel in prep.interpolated_channels) == (not matlab_strict)
+
+
+@pytest.mark.parametrize("matlab_strict", [False, True])
+def test_almost_dead_channel_is_interpolated(raw_clean, montage, matlab_strict):
+    """A channel with hardly any signal is interpolated, except in strict mode."""
+    raw = raw_clean.copy()
+    raw._data[31] *= 1e-3
+    prep_params = {"ref_chs": "eeg", "reref_chs": "eeg", "line_freqs": [60]}
+
+    prep = PrepPipeline(
+        raw,
+        prep_params,
+        montage,
+        ransac=False,
+        random_state=42,
+        matlab_strict=matlab_strict,
+    ).fit()
+
+    assert (raw.ch_names[31] in prep.interpolated_channels) == (not matlab_strict)

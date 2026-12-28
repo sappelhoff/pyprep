@@ -14,6 +14,7 @@ from pyprep.find_noisy_channels import NoisyChannels
 from pyprep.removeTrend import _filter_slices, removeTrend
 from pyprep.utils import (
     _eeglab_interpolate_bads,
+    _mat_iqr,
     _set_diff,
     _union,
     _warn_channel_wise,
@@ -214,6 +215,14 @@ class Reference:
         # Interpolate any channels flagged as bad following robust referencing
         bad_channels = self.raw.info["bads"]
         self.reference_signal_new = self.reference_signal
+        n_bad, n_eeg = len(bad_channels), len(self.ch_names_eeg)
+        if n_bad > n_eeg / 2:
+            warnings.warn(
+                f"{n_bad} of {n_eeg} EEG channels are bad and will be interpolated. "
+                "The output is unlikely to be reliable.",
+                UserWarning,
+                stacklevel=2,
+            )
         if bad_channels:
             # Channels that are not re-referenced must have the same reference as
             # the others during this step. MATLAB PREP mixes the two references.
@@ -275,6 +284,17 @@ class Reference:
 
         # Determine unusable channels and remove them from the reference channels
         noisy_detector = self._detect_bads(raw, do_detrend=False)
+        weak, dropouts = [], []
+        if not self.matlab_strict:
+            # Re-referencing writes the reference into flat stretches and weak
+            # channels, after which they cannot be detected anymore
+            dropouts = noisy_detector.bad_by_dropout
+            amplitudes = _mat_iqr(noisy_detector.EEGData, axis=1)
+            is_weak = amplitudes < 0.01 * np.nanmedian(amplitudes)
+            weak = noisy_detector.ch_names_new[is_weak].tolist()
+            noisy_detector.bad_by_deviation = _union(
+                noisy_detector.bad_by_deviation, weak
+            )
         self.noisy_channels_original = noisy_detector.get_bads(as_dict=True)
         self._extra_info["initial_bad"] = noisy_detector._extra_info
         logger.info(f"Bad channels: {self.noisy_channels_original}")
@@ -282,7 +302,7 @@ class Reference:
         # Determine channels to use/exclude from initial reference estimation
         self.unusable_channels = _union(
             noisy_detector.bad_by_nan + noisy_detector.bad_by_flat,
-            noisy_detector.bad_by_SNR + self.bads_manual,
+            noisy_detector.bad_by_SNR + self.bads_manual + dropouts + weak,
         )
         reference_channels = _set_diff(self.reference_channels, self.unusable_channels)
         self._check_reference_channels(self.unusable_channels)
@@ -291,6 +311,7 @@ class Reference:
         noisy = {bad_type: [] for bad_type in self.noisy_channels_original}
         noisy["bad_by_nan"] = noisy_detector.bad_by_nan
         noisy["bad_by_flat"] = noisy_detector.bad_by_flat
+        noisy["bad_by_deviation"] = weak
         del noisy_detector  # holds several copies of the recording
 
         # Get initial estimate of the reference by the specified method
@@ -310,7 +331,7 @@ class Reference:
         while True:
             # Detect all currently bad channels
             raw._data = signal_tmp
-            raw.info["bads"] = self.bads_manual
+            raw.info["bads"] = self.bads_manual + weak
             noisy_new = self._detect_bads(raw, do_detrend=False).get_bads(as_dict=True)
 
             # Specify bad channel types to ignore when updating noisy channels
@@ -380,6 +401,11 @@ class Reference:
         """Interpolate the channels in ``raw.info["bads"]`` in place."""
         if not raw.info["bads"]:
             return
+        if len(_set_diff(raw.ch_names, raw.info["bads"])) < 2:
+            raise ValueError(
+                "RobustReference:TooManyBad Fewer than two EEG channels are good, "
+                "which is not enough to interpolate the others."
+            )
         if self.matlab_strict:
             _eeglab_interpolate_bads(raw)
         else:
