@@ -784,3 +784,50 @@ def test_omit_detrend_ignores_data_in_bad_segments():
     raw._data[:, 15050:15450] += 1e-2
     nd_artifact = NoisyChannels(raw, do_detrend=True, reject_by_annotation="omit")
     np.testing.assert_array_equal(nd_artifact.EEGData, nd_clean.EEGData)
+
+
+def test_bad_by_manual_unknown_channel(raw_tmp, caplog):
+    """A misspelled channel is ignored with a warning, the others are used."""
+    nd = NoisyChannels(raw_tmp, do_detrend=False, bad_by_manual=["Pz", "CZ"])
+    assert "unknown channels in bad_by_manual: {'CZ'}" in caplog.text
+    assert nd.bad_by_manual == ["Pz"]
+
+
+def test_dropout_without_correlation(raw_tmp):
+    """Switching off correlation must not switch off dropout detection."""
+    n_samples = raw_tmp.n_times
+    raw_tmp._data[5, n_samples // 10 : n_samples // 5] = 0
+    raw_tmp._data[8] = _generate_signal(10, 30, raw_tmp.times, 5)
+
+    nd = NoisyChannels(raw_tmp, do_detrend=False, ransac=False)
+    nd.find_all_bads()
+    assert raw_tmp.ch_names[8] in nd.bad_by_correlation
+
+    nd = NoisyChannels(raw_tmp, do_detrend=False, ransac=False, correlation=False)
+    nd.find_all_bads()
+    assert nd.bad_by_dropout == [raw_tmp.ch_names[5]]
+    assert nd.bad_by_correlation == []
+
+
+@pytest.mark.parametrize(("n_samples", "n_windows"), [(2500, 9), (2501, 10)])
+def test_correlation_window_count(n_samples, n_windows):
+    """Examine ``length(1:250:(n_samples - 250))`` windows, as MATLAB PREP does."""
+    data = np.random.default_rng(0).normal(scale=1e-5, size=(16, n_samples))
+    raw = mne.io.RawArray(data, mne.create_info(16, 250, "eeg"))
+    nd = NoisyChannels(raw, do_detrend=False)
+    nd.find_bad_by_correlation()
+    correlations = nd._extra_info["bad_by_correlation"]["max_correlations"]
+    assert correlations.shape == (16, n_windows)
+
+
+def test_bad_by_PSD_low_sample_rate():
+    """Below 90 Hz, the high band ends at half the sampling rate."""
+    rng = np.random.default_rng(3)
+    signal = rng.normal(scale=1e-5, size=1600)
+    raw = mne.io.RawArray(np.tile(signal, (16, 1)), mne.create_info(16, 80, "eeg"))
+    raw._data += rng.normal(scale=1e-6, size=raw._data.shape)
+    noise = rng.normal(scale=1e-4, size=1600)
+    raw._data[4] += mne.filter.filter_data(noise, 80, 30, None)
+    nd = NoisyChannels(raw, do_detrend=False, ransac=False)
+    nd.find_all_bads()
+    assert nd.bad_by_psd == [raw.ch_names[4]]

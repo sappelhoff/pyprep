@@ -42,6 +42,11 @@ Bug
 - The non-EEG channels in ``PrepPipeline.raw`` now keep the order of the input recording. Previously, their order could change from one Python session to the next, so that, for example, :func:`mne.concatenate_raws` failed, by `Stefan Appelhoff`_ (:gh:`242`)
 - :class:`~pyprep.PrepPipeline` now accepts ``None`` for ``max_iterations``, as documented, and arrays of channel names for ``ref_chs`` and ``reref_chs``. :meth:`~pyprep.PrepPipeline.fit` and :meth:`~pyprep.PrepPipeline.remove_line_noise` now accept the same ``line_freqs``: arrays, lists (also empty ones), single numbers, and ``None``, by `Stefan Appelhoff`_ (:gh:`242`)
 - :class:`~pyprep.PrepPipeline` and :class:`~pyprep.Reference` with ``ransac=False`` no longer warn in every round of bad channel detection that this setting is overwritten, by `Stefan Appelhoff`_ (:gh:`242`)
+- :meth:`~pyprep.NoisyChannels.find_bad_by_PSD`, which :class:`~pyprep.PrepPipeline` runs by default, no longer raises an error for recordings with sampling rates below 90 Hz, by `Stefan Appelhoff`_ (:gh:`243`)
+- :class:`~pyprep.NoisyChannels` with ``correlation=False`` still detects channels with dropouts now. Previously, this setting also switched off dropout detection without saying so, by `Stefan Appelhoff`_ (:gh:`243`)
+- :meth:`~pyprep.NoisyChannels.find_bad_by_correlation` now also checks the last window if the recording is a multiple of the window length plus one sample long, as MATLAB PREP does. This is the case, for example, after ``raw.crop(0, 60)``, and can change which channels are flagged, by `Stefan Appelhoff`_ (:gh:`243`)
+- :class:`~pyprep.NoisyChannels` now warns about names in ``bad_by_manual`` that are not in the recording. Previously, a misspelled channel silently stayed in the analysis, by `Stefan Appelhoff`_ (:gh:`243`)
+- The low-pass filter for noisy channel detection with ``matlab_strict=True`` is now identical to that of MATLAB PREP at 2048 and 4096 Hz as well, where a filter edge was rounded differently. As a consequence, this mode does not support 10240 and 18432 Hz anymore, by `Stefan Appelhoff`_ (:gh:`243`)
 
 Doc
 ~~~

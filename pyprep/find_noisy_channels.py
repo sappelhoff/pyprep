@@ -55,9 +55,10 @@ class NoisyChannels:
         detection considerably. Defaults to ``True``.
     correlation : bool
         Whether correlation should be used for bad channel detection, in addition
-        to other methods. Defaults to ``True``.
+        to other methods. Dropouts are detected in any case. Defaults to ``True``.
     bad_by_manual : list of str | None
-        List of channels that are bad. These channels will be excluded when
+        List of channels that are bad. Names that are not in ``raw`` are ignored
+        with a warning. These channels will be excluded when
         trying to find additional bad channels. Note that the union of these channels
         and those declared in ``raw.info["bads"]`` will be used. Defaults to ``None``.
     reject_by_annotation : {None, 'omit'} | None
@@ -106,7 +107,10 @@ class NoisyChannels:
         raw.load_data()
         self.raw_mne = raw.copy()
         bad_by_manual = bad_by_manual if bad_by_manual else []
-        self.bad_by_manual = list(set(bad_by_manual + raw.info["bads"]))
+        unknown = set(bad_by_manual) - set(raw.ch_names)
+        if unknown:
+            logger.warning(f"Ignoring unknown channels in bad_by_manual: {unknown}")
+        self.bad_by_manual = list(set(bad_by_manual + raw.info["bads"]) - unknown)
         self.raw_mne.pick("eeg")  # excludes bads
         self.sample_rate = raw.info["sfreq"]
         self.matlab_strict = matlab_strict
@@ -419,8 +423,9 @@ class NoisyChannels:
         # NOTE: Bad-by-NaN/flat is already run during init, no need to re-run here
         self.find_bad_by_deviation()
         self.find_bad_by_hfnoise()
-        if self.correlation:
-            self.find_bad_by_correlation()
+        self.find_bad_by_correlation()  # also detects dropouts
+        if not self.correlation:
+            self.bad_by_correlation = []
         self.find_bad_by_SNR()
         if not self.matlab_strict:
             self.find_bad_by_PSD()
@@ -622,8 +627,7 @@ class NoisyChannels:
 
         # Determine the number and size (in frames) of correlation windows
         win_size = int(correlation_secs * self.sample_rate)
-        win_offsets = np.arange(1, (self.n_samples - win_size), win_size)
-        win_count = len(win_offsets)
+        win_count = (self.n_samples - 1) // win_size
 
         # Initialize per-window arrays for each type of noise info calculated below
         max_correlations = np.ones((win_count, self.n_chans_original))
@@ -749,6 +753,8 @@ class NoisyChannels:
         """
         MAD_TO_SD = 1.4826  # Scales units of MAD to units of SD, assuming normality
         # Reference: https://stat.ethz.ch/R-manual/R-devel/library/stats/html/mad.html
+
+        fmax = min(fmax, self.sample_rate / 2)
 
         # Define frequency bands (in Hz)
         BAND_LOW = (fmin, 15.0)  # ~ delta, theta, alpha
