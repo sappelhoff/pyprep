@@ -76,6 +76,12 @@ and re-references only with ``average_reference=True``:
    noisy.find_all_bads()
    raw.info["bads"] = noisy.get_bads()
 
+If the recording reference is an electrode on the scalp, good channels next to it
+have a small signal and can be flagged by mistake. Run the detection a second time
+with ``average_reference=True``, and trust a flag next to the reference only if it
+appears both times
+(:ref:`example <sphx_glr_auto_examples_run_scalp_reference.py>`).
+
 Good to know
 ------------
 

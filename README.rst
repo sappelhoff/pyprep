@@ -125,6 +125,10 @@ If you use this software in academic work, please cite it using the `Zenodo entr
 Please also consider citing the original publication on PREP (see "References" below).
 Metadata is encoded in the `CITATION.cff` file.
 
+Please also report the version that you used, for example:
+
+    Bad channels were detected with ``NoisyChannels`` from pyprep (version X.Y.Z; https://doi.org/10.5281/zenodo.6363575), a Python implementation of the PREP pipeline (Bigdely-Shamlo et al., 2015).
+
 References
 ==========
 
