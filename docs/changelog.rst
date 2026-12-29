@@ -75,7 +75,7 @@ Doc
 - Corrected docstrings and :ref:`matlab-diffs`, among others: the data attributes of :class:`~pyprep.PrepPipeline` are in volts, which channels RANSAC predicts, the first reference estimate, the high-frequency noise and PSD criteria, the two interpolation methods, the random state used for ``random_state=None``, and the reach of ``reject_by_annotation``, by `Stefan Appelhoff`_ (:gh:`248`)
 - Added examples on :ref:`finding bad channels without running all of PREP <sphx_glr_auto_examples_run_bad_channel_detection.py>` and :ref:`restoring the recording reference after PREP <sphx_glr_auto_examples_run_restore_reference.py>`. The first one replaces the ``run_ransac`` example. The ``run_full_prep`` example now uses a recording with fewer bad channels, by `Stefan Appelhoff`_ (:gh:`244`)
 - Shortened the page on :ref:`differences from MATLAB PREP <matlab-diffs>`, the examples, and the docstrings, by `Stefan Appelhoff`_ (:gh:`249`)
-- Added an :ref:`example <sphx_glr_auto_examples_run_scalp_reference.py>` on good channels that are flagged because they are next to a scalp reference, and a sentence for reporting the use of PyPREP to the README, by `Stefan Appelhoff`_ (:gh:`252`)
+- Added an :ref:`example <sphx_glr_auto_examples_run_scalp_reference.py>` on good channels that are flagged because they are next to a scalp reference, and a sentence for reporting the use of PyPREP to the README. The examples now have a fixed order, from the full pipeline to special cases, and all have a figure, by `Stefan Appelhoff`_ (:gh:`252`)
 
 .. _changes_0_10_0:
 

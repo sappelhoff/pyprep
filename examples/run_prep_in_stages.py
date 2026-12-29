@@ -52,9 +52,15 @@ print("Bad channels:", sorted(prep.bad_before_interpolation))
 
 # %%
 # These channels are also marked as bad in the output, so MNE leaves them out of
-# further steps. You can now drop them, for example:
+# further steps, and shows them in red:
 
 raw_clean = prep.raw
+fig = raw_clean.plot_sensors(show_names=True)
+
+# %%
+# Many of them are next to each other, so interpolation has little to work with. You
+# can drop them instead, for example:
+
 raw_clean.drop_channels(raw_clean.info["bads"])
 
 # %%

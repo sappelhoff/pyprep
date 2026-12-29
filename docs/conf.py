@@ -132,6 +132,7 @@ sphinx_gallery_conf = {
     },
     "examples_dirs": "../examples",
     "gallery_dirs": "auto_examples",
+    "within_subsection_order": "gallery_order.sort_key",
     "filename_pattern": "^((?!sgskip).)*$",
     "backreferences_dir": "generated",
 }
