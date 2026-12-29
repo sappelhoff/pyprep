@@ -80,15 +80,13 @@ print("Bad channels:", bads)
 # - ``correlation``: sometimes does not correlate with any other channel
 # - ``SNR``: both ``hf_noise`` and ``correlation``
 # - ``dropout``: sometimes has no signal
-# - ``psd``: much more power than the other channels in a frequency band, or much
-#   more power at high than at low frequencies
 # - ``ransac``: does not match the prediction from other channels. Channels that
 #   already meet ``deviation``, ``correlation``, or ``dropout`` are not tested
 
 criteria = {
     name.removeprefix("bad_by_"): channels
     for name, channels in nd.get_bads(as_dict=True).items()
-    if name not in ("bad_by_manual", "bad_all")
+    if name not in ("bad_by_manual", "bad_by_psd", "bad_all")
 }
 channels = list(damage) + [ch for ch in bads if ch not in damage]
 
@@ -99,7 +97,7 @@ for ch in reversed(channels):
     met = [name for name, found in criteria.items() if ch in found]
     color = "C1" if ch in damage else "0.6"
     ax.scatter(met, [ch] * len(met), s=150, marker="s", color=color)
-ax.set_title("Criteria met by the damaged channels (orange) and by others (gray)")
+ax.set_title("Criteria met by the damaged channels (orange) and by another one (gray)")
 ax.grid(alpha=0.3)
 ax.set_axisbelow(True)
 
@@ -111,7 +109,7 @@ ax.set_axisbelow(True)
 # several criteria agree: P1 meets only one, because a channel without a signal is left
 # out of all other checks.
 #
-# The gray channels were flagged as well, although we did not damage them. A flag is a
+# F3 was flagged as well, although we did not damage it. A flag is a
 # reason to look at a channel, for example with :meth:`raw.plot() <mne.io.Raw.plot>`,
 # and not proof that it is bad.
 #

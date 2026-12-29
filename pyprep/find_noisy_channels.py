@@ -4,6 +4,7 @@
 # SPDX-License-Identifier: MIT
 
 import logging
+import warnings
 from copy import deepcopy
 
 import mne
@@ -311,7 +312,7 @@ class NoisyChannels:
         correlation=None,
         reject_by_annotation=None,
     ):
-        """Run all methods to detect bad channels.
+        """Run all methods to detect bad channels, except :meth:`find_bad_by_PSD`.
 
         Parameters
         ----------
@@ -357,8 +358,6 @@ class NoisyChannels:
         if not self.correlation:
             self.bad_by_correlation = []
         self.find_bad_by_SNR()
-        if not self.matlab_strict:
-            self.find_bad_by_PSD()
         if self.ransac:
             self.find_bad_by_ransac()
 
@@ -575,6 +574,11 @@ class NoisyChannels:
     def find_bad_by_PSD(self, zscore_threshold=3.0, fmin=1.0, fmax=45.0):
         """Detect channels with an abnormally high power spectral density (PSD).
 
+        .. deprecated:: 0.11.0
+            This method and ``bad_by_psd`` will be removed in version 0.13.0, because
+            most channels that only this method flags are good (:gh:`251`).
+            :meth:`find_all_bads` does not run it anymore.
+
         This method is not part of MATLAB PREP. A channel is bad if
 
         - its power is much higher than that of the others in one of three bands (up to
@@ -594,6 +598,13 @@ class NoisyChannels:
             The frequency range in Hz. Defaults to ``1.0`` and ``45.0``, which excludes
             line noise.
         """
+        warnings.warn(
+            "find_bad_by_PSD will be removed in version 0.13.0, because most channels "
+            "that only this method flags are good. See "
+            "https://github.com/sappelhoff/pyprep/issues/251",
+            FutureWarning,
+            stacklevel=2,
+        )
         MAD_TO_SD = 1.4826  # Scales units of MAD to units of SD, assuming normality
 
         fmax = min(fmax, self.sample_rate / 2)
