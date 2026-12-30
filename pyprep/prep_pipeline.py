@@ -10,6 +10,11 @@ import mne
 import numpy as np
 from mne.utils import check_random_state
 
+from pyprep._line_noise import (
+    _can_fit_sinusoids,
+    _prepare_frequencies,
+    _remove_line_noise,
+)
 from pyprep.reference import Reference
 from pyprep.removeTrend import _filter_slices, removeTrend
 from pyprep.utils import _find_dropouts, _warn_channel_wise
@@ -52,8 +57,11 @@ class PrepPipeline:
         is used.
     filter_kwargs : dict | None
         Arguments for :func:`mne.filter.notch_filter`, except for "x", "Fs", "freqs",
-        and "copy". They replace all of pyprep's settings: without a "method", MNE's
-        default FIR filter is used. If ``None`` (default), pyprep's settings are used.
+        and "copy". When given, MNE's notch filter is used instead of PyPREP's default
+        sinusoidal regression (without a "method", MNE's default FIR filter is used).
+        If ``None`` (default), PyPREP's default windowed sinusoidal regression is used
+        for explicit ``line_freqs`` (and MNE's ``spectrum_fit`` when ``line_freqs`` is
+        ``None``).
     reject_by_annotation : 'omit' | None
         If ``'omit'``, segments with annotations that start with "bad" in any case do
         not influence which channels are bad, and are not used by the filters. They stay
@@ -192,9 +200,12 @@ class PrepPipeline:
     def remove_line_noise(self, line_freqs=None):
         """Remove line noise from all EEG channels.
 
-        The notch filter runs on the detrended signal, and the slow drifts are added
-        back afterwards. By default, it uses MNE's ``spectrum_fit`` method, which
-        preserves the background signal at the same frequencies.
+        Line-noise removal runs on the detrended signal, and the slow drifts are added
+        back afterwards. By default, when ``filter_kwargs`` is ``None`` and
+        ``line_freqs`` is not ``None``, PyPREP subtracts fitted sinusoids in
+        overlapping 10 s windows (adapted from ``mnextend``), preserving nearby
+        background frequencies. Passing ``filter_kwargs`` (or ``line_freqs=None``)
+        delegates to :func:`mne.filter.notch_filter`.
 
         Parameters
         ----------
@@ -208,64 +219,87 @@ class PrepPipeline:
             self._line_noise_removed = True
             return
 
+        use_sinusoidal_fit = self.filter_kwargs is None and line_freqs is not None
         filter_kwargs = self.filter_kwargs
-        if filter_kwargs is None:
+        if not use_sinusoidal_fit and filter_kwargs is None:
             filter_kwargs = dict(
                 method="spectrum_fit", mt_bandwidth=2, p_value=0.01, filter_length="10s"
             )
         reject = self.ransac_settings["reject_by_annotation"]
         spans = _filter_slices(self.raw_eeg, reject, self.matlab_strict)
-        min_samples = 0
-        if (
-            reject == "omit"
-            and not self.matlab_strict
-            and filter_kwargs.get("method") == "spectrum_fit"
-        ):
-            bandwidth = filter_kwargs.get("mt_bandwidth")
-            # DPSS needs time-bandwidth product >= 0.5. Without a bandwidth,
-            # MNE uses a fixed half-bandwidth of 4, which requires N > 8.
-            if bandwidth is None:
-                min_samples = 9
-            elif isinstance(bandwidth, Real) and 0 < bandwidth < self.sfreq:
-                min_samples = max(2, self.sfreq / bandwidth)
+        omit_short_segments = reject == "omit" and not self.matlab_strict
+
+        if use_sinusoidal_fit:
+            frequencies = _prepare_frequencies(
+                line_freqs, self.sfreq, include_harmonics=False
+            )
+
+            def _can_clean(n_samples):
+                return not omit_short_segments or _can_fit_sinusoids(
+                    n_samples, self.sfreq, frequencies
+                )
+
+        else:
+            min_samples = 0
+            if omit_short_segments and filter_kwargs.get("method") == "spectrum_fit":
+                bandwidth = filter_kwargs.get("mt_bandwidth")
+                # DPSS needs time-bandwidth product >= 0.5. Without a bandwidth,
+                # MNE uses a fixed half-bandwidth of 4, which requires N > 8.
+                if bandwidth is None:
+                    min_samples = 9
+                elif isinstance(bandwidth, Real) and 0 < bandwidth < self.sfreq:
+                    min_samples = max(2, self.sfreq / bandwidth)
+
+            def _can_clean(n_samples):
+                return n_samples >= min_samples
 
         n_times = self.raw_eeg.n_times
-        if spans == [slice(0, n_times)] and n_times >= min_samples:
+        if spans == [slice(0, n_times)] and _can_clean(n_times):
             self.EEG_new = removeTrend(
                 self.EEG_raw, self.sfreq, matlab_strict=self.matlab_strict
             )
             # EEG_new is needed below to add the slow drifts back
-            self.EEG_clean = mne.filter.notch_filter(
-                self.EEG_new,
-                self.sfreq,
-                line_freqs,
-                **{**filter_kwargs, "copy": True},
-            )
+            if use_sinusoidal_fit:
+                self.EEG_clean = _remove_line_noise(
+                    self.EEG_new, self.sfreq, frequencies
+                )
+            else:
+                self.EEG_clean = mne.filter.notch_filter(
+                    self.EEG_new,
+                    self.sfreq,
+                    line_freqs,
+                    **{**filter_kwargs, "copy": True},
+                )
             self.EEG = self.EEG_raw - self.EEG_new + self.EEG_clean
         else:
             # Keep the three public results independent and leave gaps untouched.
             self.EEG_new = self.EEG_raw.copy()
             self.EEG_clean = self.EEG_raw.copy()
             self.EEG = self.EEG_raw.copy()
-            notch_kwargs = dict(filter_kwargs, copy=False)
+            notch_kwargs = (
+                None if use_sinusoidal_fit else dict(filter_kwargs, copy=False)
+            )
             skipped = 0
             for span in spans:
                 detrended = self.EEG_new[:, span]
                 removeTrend(detrended, self.sfreq, copy=False)
                 clean = self.EEG_clean[:, span]
                 clean[:] = detrended
-                if span.stop - span.start < min_samples:
+                if not _can_clean(span.stop - span.start):
                     skipped += 1
                     continue
-                clean[:] = mne.filter.notch_filter(
-                    clean, self.sfreq, line_freqs, **notch_kwargs
-                )
+                if use_sinusoidal_fit:
+                    clean[:] = _remove_line_noise(clean, self.sfreq, frequencies)
+                else:
+                    clean[:] = mne.filter.notch_filter(
+                        clean, self.sfreq, line_freqs, **notch_kwargs
+                    )
                 self.EEG[:, span] -= detrended
                 self.EEG[:, span] += clean
             if skipped:
                 warnings.warn(
                     f"Skipping notch filtering on {skipped} clean segment(s) too short "
-                    "for the multitaper bandwidth; original samples were retained.",
+                    "for line-noise estimation; original samples were retained.",
                     UserWarning,
                     stacklevel=2,
                 )

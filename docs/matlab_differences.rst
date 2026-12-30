@@ -40,16 +40,20 @@ Line-noise removal
 ------------------
 
 **Also in strict mode:** MATLAB PREP uses a modified version of CleanLine, and
-PyPREP uses :func:`mne.filter.notch_filter` with ``method="spectrum_fit"``. Both
-fit sinusoids at the line frequencies and subtract them, but their results are not
-identical, which can change the channels that are flagged later. Detrending, bad
-channel detection, and robust referencing do match MATLAB PREP in strict mode if
-they get the same input, except for the two differences in RANSAC marked below.
+PyPREP subtracts sinusoids fitted in overlapping 10 s windows (adapted from
+`mnextend <https://github.com/cbrnr/mnextend>`_) by default when ``line_freqs``
+are specified. Both fit sinusoids at the line frequencies and subtract them, but
+their results are not identical, which can change the channels that are flagged
+later. Detrending, bad channel detection, and robust referencing do match MATLAB
+PREP in strict mode if they get the same input, except for the two differences in
+RANSAC marked below.
 
-The results also depend on the version of MNE, which rewrote ``spectrum_fit``
-after version 1.13.2 (`mne-python#14310
+When ``filter_kwargs`` is supplied or ``line_freqs=None``, PyPREP delegates to
+:func:`mne.filter.notch_filter` instead. If you select MNE's ``spectrum_fit``
+method, note that its results depend on the version of MNE, which rewrote
+``spectrum_fit`` after version 1.13.2 (`mne-python#14310
 <https://github.com/mne-tools/mne-python/pull/14310>`_). In 15 EEGBCI recordings,
-this changed the output of this stage by 0.5 to 23% (RMS, median channel). Use the
+this changed the output of that stage by 0.5 to 23% (RMS, median channel). Use the
 same MNE version for all recordings of a study, and report it.
 
 
@@ -198,8 +202,11 @@ do not spread.
 
 This is meant for a few longer segments, such as breaks. PyPREP warns if there are
 many short ones, because joining the parts between them can cause edge effects. It
-also warns if a clean part is too short to remove its line noise (less than 0.5 s by
-default).
+also warns if a clean part is too short to remove its line noise (by default, fewer
+than ``2 * len(line_freqs) + 1`` samples or too short for the requested sinusoids to
+be independently estimable; when delegating to MNE's ``spectrum_fit`` via
+``filter_kwargs`` or ``line_freqs=None``, less than 0.5 s by default).
 
-With MNE 1.13, line noise can remain in clean segments: 1 to 65% of its amplitude in
-simulated segments of 2 to 30 s. The next version of MNE reduces this to 1 to 2%.
+When delegating to MNE 1.13's ``spectrum_fit`` method, line noise can remain in clean
+segments: 1 to 65% of its amplitude in simulated segments of 2 to 30 s. The next
+version of MNE reduces this to 1 to 2%.

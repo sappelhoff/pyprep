@@ -35,6 +35,7 @@ Changelog
 - RANSAC now measures electrode positions from the center of the head in default mode, similar to :meth:`mne.io.Raw.interpolate_bads`. Previously, it used the origin of MNE's head coordinates, which lies between the ears, about 4 cm lower for most montages. This changes RANSAC correlations, and sometimes the channels flagged as bad-by-RANSAC. MATLAB-strict mode still uses the positions as they are, like MATLAB PREP, by `Stefan Appelhoff`_ (:gh:`65`, :gh:`246`)
 - If too few good channels are left for RANSAC, :class:`~pyprep.NoisyChannels`, :class:`~pyprep.Reference`, and :class:`~pyprep.PrepPipeline` now log a warning and continue without it, like MATLAB PREP, instead of raising an ``OSError``. Their new attribute ``ransac_performed`` is ``False`` in this case, by `Stefan Appelhoff`_ (:gh:`246`)
 - ``random_state`` can now also be a :class:`numpy.random.Generator`. Results for integer seeds do not change, by `Stefan Appelhoff`_ (:gh:`150`, :gh:`250`)
+- :meth:`~pyprep.PrepPipeline.remove_line_noise` now uses adaptive windowed sinusoidal regression (adapted from ``mnextend``) by default when ``line_freqs`` are given, substantially speeding up line-noise removal while still delegating to :func:`mne.filter.notch_filter` when ``filter_kwargs`` is provided or ``line_freqs=None``. This changes line-noise removal results slightly, by `Junhao Chen`_ (:gh:`213`)
 
 Bug
 ~~~

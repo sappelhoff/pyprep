@@ -85,7 +85,13 @@ def test_line_noise_filtered_only_between_bad_segments(montage, filter_kwargs):
 @pytest.mark.parametrize(
     "filter_kwargs,minimum",
     [
-        (None, 125),
+        (None, 3),
+        (
+            dict(
+                method="spectrum_fit", mt_bandwidth=2, p_value=0.01, filter_length="10s"
+            ),
+            125,
+        ),
         (dict(method="spectrum_fit", mt_bandwidth=4), 63),
         (dict(method="spectrum_fit"), 9),
     ],
@@ -567,3 +573,48 @@ def test_almost_dead_channel_is_interpolated(raw_clean, montage, matlab_strict):
     ).fit()
 
     assert (raw.ch_names[31] in prep.interpolated_channels) == (not matlab_strict)
+
+
+def test_default_line_noise_uses_sinusoidal_regression(montage):
+    """Default line-noise removal skips MNE notch_filter unless kwargs or None."""
+    sfreq = 250
+    times = np.arange(20 * sfreq) / sfreq
+    signal = 2e-5 * np.sin(2 * np.pi * 10 * times)
+    data = (signal + 1e-5 * np.sin(2 * np.pi * 50 * times))[np.newaxis]
+    raw = mne.io.RawArray(data, mne.create_info(["Cz"], sfreq, "eeg"))
+
+    prep_default = PrepPipeline(
+        raw,
+        {"ref_chs": "eeg", "reref_chs": "eeg", "line_freqs": [50]},
+        montage,
+    )
+    with mock.patch("mne.filter.notch_filter") as mock_notch:
+        prep_default.remove_line_noise()
+    mock_notch.assert_not_called()
+    inner = slice(2 * sfreq, -2 * sfreq)
+    np.testing.assert_allclose(
+        prep_default.raw_eeg.get_data()[0, inner], signal[inner], atol=1e-7, rtol=0
+    )
+
+    prep_auto = PrepPipeline(
+        raw,
+        {"ref_chs": "eeg", "reref_chs": "eeg", "line_freqs": None},
+        montage,
+    )
+    with mock.patch(
+        "mne.filter.notch_filter", wraps=mne.filter.notch_filter
+    ) as mock_notch:
+        prep_auto.remove_line_noise()
+    mock_notch.assert_called_once()
+
+    prep_mne = PrepPipeline(
+        raw,
+        {"ref_chs": "eeg", "reref_chs": "eeg", "line_freqs": [50]},
+        montage,
+        filter_kwargs={"method": "fir"},
+    )
+    with mock.patch(
+        "mne.filter.notch_filter", wraps=mne.filter.notch_filter
+    ) as mock_notch:
+        prep_mne.remove_line_noise()
+    mock_notch.assert_called_once()
