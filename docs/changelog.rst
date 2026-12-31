@@ -43,7 +43,7 @@ Bug
 - :class:`~pyprep.PrepPipeline` with ``matlab_strict=True`` now adds slow drifts back after line-noise removal, like MATLAB PREP and like the default mode. Previously, the returned data were high-pass filtered at 1 Hz, because :func:`pyprep.removeTrend.removeTrend` overwrote its input. That function now respects its ``copy`` argument for all detrending types, by `Stefan Appelhoff`_ (:gh:`229`)
 - :meth:`~pyprep.NoisyChannels.find_bad_by_PSD` now flags a 1/f violation if the mean log power in the high frequency band is more than 8 dB above that in the low frequency band. Previously, the sums of the log power were compared, so the limit depended on the number of frequencies in each band, and thus on the sampling rate and on ``fmax``: about 8 dB at 160 and 250 Hz and 0 dB at 2500 Hz, while ``fmax=40`` flagged every channel. This can change which channels are flagged as bad-by-PSD, by `Huihao Jing`_ (:gh:`241`)
 - The non-EEG channels in ``PrepPipeline.raw`` now keep the order of the input recording. Previously, their order could change from one Python session to the next, so that, for example, :func:`mne.concatenate_raws` failed, by `Stefan Appelhoff`_ (:gh:`242`)
-- :class:`~pyprep.PrepPipeline` now accepts ``None`` for ``max_iterations``, as documented, and arrays of channel names for ``ref_chs`` and ``reref_chs``. :meth:`~pyprep.PrepPipeline.fit` and :meth:`~pyprep.PrepPipeline.remove_line_noise` now accept the same ``line_freqs``: arrays, lists (also empty ones), single numbers, and ``None``, by `Stefan Appelhoff`_ (:gh:`242`)
+- :class:`~pyprep.PrepPipeline` now accepts ``None`` for ``max_iterations``, as documented, and arrays of channel names for ``ref_chs`` and ``reref_chs``. :meth:`~pyprep.PrepPipeline.fit` and :meth:`~pyprep.PrepPipeline.remove_line_noise` now accept the same ``line_freqs``: arrays, lists (also empty ones, which skip this stage), single numbers, and ``None``, with which MNE searches for the frequencies, by `Stefan Appelhoff`_ (:gh:`242`)
 - :class:`~pyprep.PrepPipeline` and :class:`~pyprep.Reference` with ``ransac=False`` no longer warn in every round of bad channel detection that this setting is overwritten, by `Stefan Appelhoff`_ (:gh:`242`)
 - :meth:`~pyprep.NoisyChannels.find_bad_by_PSD`, which :class:`~pyprep.PrepPipeline` runs by default, no longer raises an error for recordings with sampling rates below 90 Hz, by `Stefan Appelhoff`_ (:gh:`243`)
 - :class:`~pyprep.NoisyChannels` with ``correlation=False`` still detects channels with dropouts now. Previously, this setting also switched off dropout detection without saying so, by `Stefan Appelhoff`_ (:gh:`243`)
@@ -58,6 +58,8 @@ Bug
 - :class:`~pyprep.Reference` and :class:`~pyprep.PrepPipeline` now raise an error if fewer than two of the channels in ``ref_chs`` are good, as MATLAB PREP does, and warn if ``ref_chs`` contains fewer than half of the EEG channels. Previously, a single reference channel was replaced by an interpolation of its neighbors, by `Stefan Appelhoff`_ (:gh:`245`)
 - :class:`~pyprep.Reference` no longer raises an error if a channel that is not an EEG channel is marked as bad, by `Stefan Appelhoff`_ (:gh:`245`)
 - With ``matlab_strict=True``, the number of channels per RANSAC sample is now rounded as in MATLAB PREP. Previously, one channel too few was used by default for 18, 26, 34, 42, 50, 58, ... usable channels, by `Stefan Appelhoff`_ (:gh:`246`)
+- :class:`~pyprep.PrepPipeline` no longer changes the ``prep_params`` dict it is given. Previously, ``"eeg"`` in ``ref_chs`` and ``reref_chs`` was replaced by the channel names of the recording, so that reusing the dict for a recording with other channels referenced to the channels of the first one, by `Huihao Jing`_ (:gh:`238`)
+- With ``reject_by_annotation="omit"``, the warning about many short BAD segments now also counts annotations such as "Bad segment". They were already left out of the analysis, by `Stefan Appelhoff`_
 
 API
 ~~~
@@ -68,7 +70,6 @@ API
 Doc
 ~~~
 - Corrected the description of detrending in :ref:`matlab-diffs`: neither EEGLAB's nor MNE's filter shifts the phase of the signal. Also documented the differences in line-noise removal, and that it depends on the version of MNE, by `Stefan Appelhoff`_ (:gh:`231`, :gh:`240`)
-- :class:`~pyprep.PrepPipeline` no longer changes the ``prep_params`` dict it is given. Previously, ``"eeg"`` in ``ref_chs`` and ``reref_chs`` was replaced by the channel names of the recording, so that reusing the dict for a recording with other channels referenced to the channels of the first one, by `Huihao Jing`_ (:gh:`238`)
 - Added a short :ref:`user guide <user_guide>` with a quickstart and the use of :class:`~pyprep.NoisyChannels` on its own, by `Stefan Appelhoff`_ (:gh:`131`, :gh:`248`)
 - Documented how many rounds robust referencing runs (:gh:`54`) and that channels bad-by-SNR before referencing are always interpolated (:gh:`94`), as in MATLAB PREP, by `Stefan Appelhoff`_ (:gh:`248`)
 - Corrected docstrings and :ref:`matlab-diffs`, among others: the data attributes of :class:`~pyprep.PrepPipeline` are in volts, which channels RANSAC predicts, the first reference estimate, the high-frequency noise and PSD criteria, the two interpolation methods, the random state used for ``random_state=None``, and the reach of ``reject_by_annotation``, by `Stefan Appelhoff`_ (:gh:`248`)
@@ -184,7 +185,7 @@ Changelog
 
 Bug
 ~~~
-- :class:`~pyprep.Reference` now keeps and interpolates channels channels manually marked as bad before PREP, by `John Veillette`_ (:gh:`146`)
+- :class:`~pyprep.Reference` now keeps and interpolates channels manually marked as bad before PREP, by `John Veillette`_ (:gh:`146`)
 
 Code health
 ~~~~~~~~~~~
