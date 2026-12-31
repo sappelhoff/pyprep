@@ -172,6 +172,10 @@ def test_prep_pipeline_non_eeg(raw, montage):
     )
     # quantity of channels in is the same as qty of full raw
     assert raw_copy.get_data().shape[0] == prep.raw.get_data().shape[0]
+    # non-eeg channels are never processed
+    np.testing.assert_array_equal(
+        prep.raw.get_data(ch_names_non_eeg), raw_non_eeg.get_data()
+    )
 
 
 def test_non_eeg_channels_keep_their_order(montage):

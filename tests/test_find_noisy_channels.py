@@ -174,7 +174,7 @@ def test_bad_by_deviation(raw_tmp):
     # threshold of 3.29 (p < 0.001, two-tailed) until a better solution is found.
     nd = NoisyChannels(raw_tmp, do_detrend=False)
     nd.find_bad_by_deviation(deviation_threshold=3.29)
-    bad_by_dev_idx = [low_dev_idx, high_dev_idx]
+    bad_by_dev_idx = sorted([low_dev_idx, high_dev_idx])
     assert nd.bad_by_deviation == [raw_tmp.ch_names[i] for i in bad_by_dev_idx]
 
 
@@ -303,8 +303,8 @@ def test_bad_by_correlation(raw_tmp):
     # (only new bad-by-correlation channel should be dropout)
     nd = NoisyChannels(raw_tmp, do_detrend=False)
     nd.find_bad_by_correlation()
-    assert raw_tmp.ch_names[low_corr_idx] in nd.bad_by_correlation
-    assert len(nd.bad_by_correlation) <= 2
+    expected = [raw_tmp.ch_names[i] for i in sorted([low_corr_idx, dropout_idx])]
+    assert nd.bad_by_correlation == expected
 
 
 def test_correlation_values_and_thresholds():
@@ -355,6 +355,12 @@ def test_bad_by_SNR(raw_tmp):
 
     # Test detection of channels with a low signal-to-noise ratio
     nd = NoisyChannels(raw_tmp, do_detrend=False)
+    nd.find_bad_by_SNR()
+    assert nd.bad_by_SNR == [raw_tmp.ch_names[low_snr_idx]]
+
+    # The noise is also tested if the correlation, which stores noise levels, came first
+    nd = NoisyChannels(raw_tmp, do_detrend=False)
+    nd.find_bad_by_correlation()
     nd.find_bad_by_SNR()
     assert nd.bad_by_SNR == [raw_tmp.ch_names[low_snr_idx]]
 
@@ -676,6 +682,15 @@ def test_reject_by_annotation_omit(raw_tmp):
 
     nd = NoisyChannels(raw_tmp, do_detrend=False, reject_by_annotation=None)
     np.testing.assert_array_equal(nd.EEGData, raw_tmp.get_data())
+
+
+def test_many_short_bad_segments_warn(raw_tmp, caplog):
+    """The warning counts the segments that MNE omits, which ignores the case."""
+    onsets = np.arange(0, 60, 2)
+    raw_tmp.set_annotations(mne.Annotations(onsets, 1, "Bad Interval"))
+    nd = NoisyChannels(raw_tmp, do_detrend=False, reject_by_annotation="omit")
+    assert nd.n_samples < 0.6 * raw_tmp.n_times
+    assert "Found 30 BAD segments" in caplog.text
 
 
 def test_reject_by_annotation_invalid(raw_tmp):

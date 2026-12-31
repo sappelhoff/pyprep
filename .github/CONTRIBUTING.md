@@ -100,7 +100,7 @@ Follow this workflow:
 1. go to your python environment for `pyprep`
 1. make sure all tests pass and the docs are built cleanly
 1. update `docs/changelog.rst`, renaming the "current" headline to the new
-   version and updating the "Authors" section. "Authors" are all people
+   version, and update the authors in `CITATION.cff`. Authors are all people
    who committed code or in other ways contributed to `pyprep` (e.g., by
    reviewing PRs, moderating discussions).
 1. commit the change and `git push` to main (or make a pull request).
@@ -111,6 +111,10 @@ Follow this workflow:
 1. `git push --follow-tags upstream`
 1. make a release on GitHub, using the git tag from the previous step (e.g.,
    `1.2.3`). Fill the tag name into all fields of the release.
+1. a bot then opens a pull request in the
+   [conda-forge feedstock](https://github.com/conda-forge/pyprep-feedstock).
+   It only updates the version, so compare the dependencies in
+   `recipe/meta.yaml` with `pyproject.toml` before merging.
 
 Then the release is done and main has to be prepared for development of the
 next release:

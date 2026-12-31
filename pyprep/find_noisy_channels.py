@@ -147,9 +147,7 @@ class NoisyChannels:
 
         if reject_by_annotation is not None:
             bad_annots = [
-                a
-                for a in raw.annotations
-                if a["description"].startswith(("BAD", "bad"))
+                a for a in raw.annotations if a["description"].lower().startswith("bad")
             ]
             n_bad_segments = len(bad_annots)
             if n_bad_segments > 0:

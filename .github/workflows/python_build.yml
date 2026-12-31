@@ -38,7 +38,6 @@ jobs:
       with:
         fetch-depth: 0
         fetch-tags: true
-        submodules: true
     - name: Build sdist
       run: python -m build --sdist
     - name: Check sdist
@@ -56,7 +55,6 @@ jobs:
       with:
         fetch-depth: 0
         fetch-tags: true
-        submodules: true
     - name: Build wheel
       run: python -m build --wheel
     - name: Check wheel
