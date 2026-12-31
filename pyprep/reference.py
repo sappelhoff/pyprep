@@ -185,7 +185,10 @@ class Reference:
             self.raw.info["projs"] = projs
             self.raw.info["custom_ref_applied"] = FIFF.FIFFV_MNE_CUSTOM_REF_ON
 
-        noisy_detector = self._detect_bads(self.raw)
+        if not self.matlab_strict:
+            # Dead channels now contain the inverted reference, which misleads RANSAC
+            self.raw.info["bads"] = _union(self.bads_manual, self._dead)
+        noisy_detector = self._detect_bads(self._same_reference(self.reference_signal))
         bad_channels = noisy_detector.get_bads(verbose=True)
         self.bad_before_interpolation = _union(bad_channels, self.unusable_channels)
         self.EEG_before_interpolation = self.EEG.copy()
@@ -247,7 +250,9 @@ class Reference:
             self.raw._data = self.EEG  # Update the MNE Raw object
 
         self.interpolated_channels = bad_channels
-        noisy_detector = self._detect_bads(self.raw)
+        noisy_detector = self._detect_bads(
+            self._same_reference(self.reference_signal_new)
+        )
         self.still_noisy_channels = noisy_detector.get_bads()
         self.raw.info["bads"] = self.still_noisy_channels
         self.noisy_channels_after_interpolation = noisy_detector.get_bads(as_dict=True)
@@ -295,6 +300,7 @@ class Reference:
             noisy_detector.bad_by_deviation = _union(
                 noisy_detector.bad_by_deviation, weak
             )
+        self._dead = noisy_detector.bad_by_flat + weak
         self.noisy_channels_original = noisy_detector.get_bads(as_dict=True)
         self._extra_info["initial_bad"] = noisy_detector._extra_info
         logger.info(f"Bad channels: {self.noisy_channels_original}")
@@ -375,6 +381,15 @@ class Reference:
                 f"good ({good}), bad channels are {sorted(bads)}. Consider using all "
                 "EEG channels, and `raw.set_eeg_reference` on the output of PyPREP."
             )
+
+    def _same_reference(self, reference):
+        """Return the data with `reference` removed from all channels."""
+        others = _set_diff(self.ch_names_eeg, self.rereferenced_channels)
+        if self.matlab_strict or not others:
+            return self.raw  # MATLAB PREP compares channels with different references
+        raw = self.raw.copy()
+        raw._data[self._channel_indices(others)] -= reference
+        return raw
 
     def _detect_bads(self, raw, do_detrend=True):
         """Run all detection methods on `raw` with the settings of this object."""
