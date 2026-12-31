@@ -109,9 +109,9 @@ To the best of our knowledge, `PyPREP` was developed without generative AI assis
 the end of 2025. Since early 2026, the maintainer has used AI tools for code, tests, documentation, and code review. The
 models include Claude Opus (4.8 and 5.6) and Claude Sonnet (5.6; both Anthropic, in Claude Code), and Gemini Flash
 (Google; 3.7 and 3.8). We did not keep a record of AI use for each change, so all maintainer changes from 2026 on should
-be regarded as AI-assisted. In December 2026, Gemini 4 Neon and Gemini Helium (Google) were additionally used to review
-changes before they were merged. One contributor disclosed using OpenAI Codex for implementation, tests, and review
-(#220, #224). **[Add replies of other contributors.]** The first draft of this paper was written with Claude Code
+be regarded as AI-assisted. In December 2026, Gemini 4 Neon, Gemini Carbon, and Gemini Helium (Google) were
+additionally used to review changes before they were merged. One contributor disclosed using OpenAI Codex for
+implementation, tests, and review (#220, #224). **[Add replies of other contributors.]** The first draft of this paper was written with Claude Code
 (Claude Opus 5.6), including literature metadata and the numerical comparison with MATLAB PREP. Claude Code also
 suggested later changes to the text, searched for the studies that use `PyPREP`, and determined how they use and cite
 it. The automated tests, which include the comparison with MATLAB PREP described above, run on every pull request. The
