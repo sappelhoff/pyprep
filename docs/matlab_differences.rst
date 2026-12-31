@@ -176,8 +176,8 @@ Bad channels by PSD
 
 :meth:`~pyprep.NoisyChannels.find_bad_by_PSD` flags channels with much more power
 than the others in one of three frequency bands, or with much more power at high
-than at low frequencies (more than 8 dB). It is part of
-:meth:`~pyprep.NoisyChannels.find_all_bads`.
+than at low frequencies (more than 8 dB). It only runs if you call it, and will be
+removed in version 0.13.0 (:gh:`251`).
 
 Average reference before detection
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

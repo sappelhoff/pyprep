@@ -69,8 +69,7 @@ print("Still noisy:", sorted(prep.still_noisy_channels))
 # Before and after
 # ----------------
 #
-# The peak at 60 Hz is gone, and so is the channel that stuck out between 40 and
-# 50 Hz, because it was interpolated.
+# The peak at 60 Hz is gone:
 
 fig, axs = plt.subplots(1, 2, figsize=(12, 4), sharey=True, layout="constrained")
 for ax, data, title in zip(axs, (raw, prep.raw), ("Before PREP", "After PREP")):
@@ -78,17 +77,13 @@ for ax, data, title in zip(axs, (raw, prep.raw), ("Before PREP", "After PREP")):
     ax.set(title=title, xlabel="Frequency (Hz)")
 
 # %%
-# This is the signal of that channel:
-
-psd = raw.compute_psd(fmin=40, fmax=50, picks=prep.interpolated_channels)
-ch = psd.ch_names[psd.get_data().mean(axis=1).argmax()]
-
-fig, axs = plt.subplots(2, 1, figsize=(10, 5), sharex=True, layout="constrained")
-for ax, data, title in zip(axs, (raw, prep.raw), ("before PREP", "interpolated")):
-    ax.plot(raw.times, 1e6 * data.get_data(ch)[0], lw=0.5)
-    ax.set(title=f"{ch}, {title}", ylabel="μV", xlim=(0, 5))
-axs[-1].set_xlabel("Time (s)")
-
-# %%
+# But T8 (orange) still has more power than the others between 40 and 50 Hz. It was bad
+# in the original, but no longer met the criteria after robust referencing, so PREP kept
+# it. T10 now has more power as well, because it was interpolated partly from T8.
+#
+# So look at your data after PREP. This activity could come from the muscle under T8,
+# which ICA may remove later. Or add T8 to ``raw.info["bads"]`` and run PREP
+# again: it is then interpolated, and does not influence T10.
+#
 # ``prep.raw`` is a :class:`mne.io.Raw` object, ready for the next steps of your
 # analysis.

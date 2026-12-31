@@ -359,6 +359,7 @@ def test_bad_by_SNR(raw_tmp):
     assert nd.bad_by_SNR == [raw_tmp.ch_names[low_snr_idx]]
 
 
+@pytest.mark.filterwarnings("ignore:find_bad_by_PSD:FutureWarning")
 def test_bad_by_PSD(raw_tmp):
     """Test detection of channels with abnormal power spectral density."""
     # set scaling factors for high and low PSD test channels
@@ -430,6 +431,7 @@ def _band_noise(raw, freq):
     )
 
 
+@pytest.mark.filterwarnings("ignore:find_bad_by_PSD:FutureWarning")
 def test_bad_by_PSD_threshold():
     """A gain shifts the log spectrum by a constant, so the z-scores are known."""
     gains_db = np.r_[np.linspace(-1, 1, 17), 2.78, 2.97, -3.2]
@@ -445,6 +447,7 @@ def test_bad_by_PSD_threshold():
     assert nd.bad_by_psd == ["18"]
 
 
+@pytest.mark.filterwarnings("ignore:find_bad_by_PSD:FutureWarning")
 @pytest.mark.parametrize("freq", [13, 17, 42])
 def test_bad_by_PSD_each_band(freq):
     """Excess power in any one of the three bands is enough."""
@@ -456,23 +459,29 @@ def test_bad_by_PSD_each_band(freq):
 
 
 def test_find_all_bads_options():
-    """PSD is left out in strict mode, and correlation can be switched off."""
-    raw = _make_scaled_raw(np.linspace(-1, 1, 18))
-    raw._data[8] += _band_noise(raw, 28)
+    """PSD only runs if called directly, and correlation can be switched off."""
+    gains_db = np.linspace(-1, 1, 18)
+    gains_db[8] = 2.6
+    raw = _make_scaled_raw(gains_db)
     raw._data[17] = np.random.default_rng(2).normal(scale=1e-5, size=raw.n_times)
 
-    def find(matlab_strict=False, **kwargs):
-        nd = NoisyChannels(raw, do_detrend=False, matlab_strict=matlab_strict)
+    def find(**kwargs):
+        nd = NoisyChannels(raw, do_detrend=False)
         nd.find_all_bads(ransac=False, **kwargs)
         return nd
 
     nd = find()
-    assert "8" in nd.bad_by_psd
-    assert "17" in nd.bad_by_correlation
-    assert find(matlab_strict=True).bad_by_psd == []
+    assert nd.get_bads() == ["17"]
+    assert nd.bad_by_correlation == ["17"]
     assert find(correlation=False).bad_by_correlation == []
 
+    with pytest.warns(FutureWarning, match="removed in version 0.13.0"):
+        nd.find_bad_by_PSD()
+    assert nd.bad_by_psd == ["8"]
+    assert sorted(nd.get_bads()) == ["17", "8"]
 
+
+@pytest.mark.filterwarnings("ignore:find_bad_by_PSD:FutureWarning")
 def test_bad_by_PSD_1f_violation(raw_tmp):
     """Test detection of channels violating the 1/f spectral profile."""
     n_chans = raw_tmp.get_data().shape[0]
@@ -500,6 +509,7 @@ def test_bad_by_PSD_1f_violation(raw_tmp):
         assert extra["bad_by_1f_violation"][usable_pos]
 
 
+@pytest.mark.filterwarnings("ignore:find_bad_by_PSD:FutureWarning")
 @pytest.mark.parametrize("sfreq", [160, 2500])
 @pytest.mark.parametrize("fmax", [40.0, 45.0])
 def test_bad_by_PSD_1f_violation_margin(sfreq, fmax):
@@ -850,6 +860,7 @@ def test_correlation_window_count(n_samples, n_windows):
     assert correlations.shape == (16, n_windows)
 
 
+@pytest.mark.filterwarnings("ignore:find_bad_by_PSD:FutureWarning")
 def test_bad_by_PSD_low_sample_rate():
     """Below 90 Hz, the high band ends at half the sampling rate."""
     rng = np.random.default_rng(3)
@@ -858,6 +869,6 @@ def test_bad_by_PSD_low_sample_rate():
     raw._data += rng.normal(scale=1e-6, size=raw._data.shape)
     noise = rng.normal(scale=1e-4, size=1600)
     raw._data[4] += mne.filter.filter_data(noise, 80, 30, None)
-    nd = NoisyChannels(raw, do_detrend=False, ransac=False)
-    nd.find_all_bads()
+    nd = NoisyChannels(raw, do_detrend=False)
+    nd.find_bad_by_PSD()
     assert nd.bad_by_psd == [raw.ch_names[4]]
