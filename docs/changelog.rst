@@ -58,6 +58,8 @@ Bug
 - :class:`~pyprep.Reference` and :class:`~pyprep.PrepPipeline` now raise an error if fewer than two of the channels in ``ref_chs`` are good, as MATLAB PREP does, and warn if ``ref_chs`` contains fewer than half of the EEG channels. Previously, a single reference channel was replaced by an interpolation of its neighbors, by `Stefan Appelhoff`_ (:gh:`245`)
 - :class:`~pyprep.Reference` no longer raises an error if a channel that is not an EEG channel is marked as bad, by `Stefan Appelhoff`_ (:gh:`245`)
 - With ``matlab_strict=True``, the number of channels per RANSAC sample is now rounded as in MATLAB PREP. Previously, one channel too few was used by default for 18, 26, 34, 42, 50, 58, ... usable channels, by `Stefan Appelhoff`_ (:gh:`246`)
+- :class:`~pyprep.Reference` and :class:`~pyprep.PrepPipeline` with ``matlab_strict=False`` (the default) now compare channels with the same reference when they look for bad channels after referencing. Previously, good channels could be flagged and interpolated if ``reref_chs`` did not contain all EEG channels, by `Stefan Appelhoff`_
+- :class:`~pyprep.Reference` and :class:`~pyprep.PrepPipeline` with ``matlab_strict=False`` (the default) no longer use channels that are flat or almost dead in the original recording to look for bad channels after referencing. Previously, RANSAC predicted other channels from them, so that good neighbors could be flagged and interpolated, by `Stefan Appelhoff`_
 
 API
 ~~~
