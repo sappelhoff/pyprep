@@ -86,6 +86,7 @@ exclude = [
   "/.github/**",
   "/docs",
   "/examples",
+  "/paper",
   "/tools",
   "tests/**",
 ]
