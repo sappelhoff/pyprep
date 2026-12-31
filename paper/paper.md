@@ -92,10 +92,10 @@ segments, and it can apply an average reference before detection.
 
 `PyPREP` has been developed in public since 2018, with 18 releases and code contributions from 18 people. In December
 2026, a search of Google Scholar, OpenAlex, and Europe PMC found about 200 publications, preprints, and theses that use
-or mention `PyPREP`. For 137 of them, we could check whether they are independent of the developers: 132 have no author
-who contributed to the software. Citations of the software archive underestimate this use: of 56 studies whose full text
-was available, 37 cite only the original PREP article. Most of these studies use the bad channel detection within their
-own pipelines.
+or mention `PyPREP`. For 137 of them, we could check whether they are independent of the developers: 129 have no author
+who contributed to the software. Citations of the software archive underestimate this use: of 56 studies with full text
+in PubMed Central, 37 list the original PREP article in their references, but not `PyPREP`. Most of these studies use
+the bad channel detection within their own pipelines.
 
 The software has been used, for example, to study lucid dreaming [@Demirel2025], social interaction
 [@Formica2024], and the reliability of findings in psychiatry [@Ebadi2026]. It also helped to prepare public
