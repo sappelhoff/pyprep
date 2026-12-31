@@ -4,6 +4,7 @@
 # SPDX-License-Identifier: MIT
 
 import logging
+from copy import copy as shallow_copy
 
 import mne
 import numpy as np
@@ -14,11 +15,36 @@ from pyprep.utils import _eeglab_create_highpass, _eeglab_fir_filter
 logger = logging.getLogger(__name__)
 
 
+def _with_edge_boundaries(raw):
+    """Keep EDGE samples for filtering, splitting at both ends of each interval."""
+    starts, stops = _annotations_starts_stops(raw, "edge")
+    if np.array_equal(starts, stops):
+        return raw
+
+    # Round in sample coordinates before adding the offset of a cropped raw.
+    boundaries = np.unique(np.concatenate((starts, stops)))
+    times = raw.first_time + boundaries / raw.info["sfreq"]
+    annotations = raw.annotations
+    bad = [desc.lower().startswith("bad") for desc in annotations.description]
+
+    # Share data and info, but give the filter only BAD spans and EDGE points.
+    view = shallow_copy(raw)
+    view._annotations = mne.Annotations(
+        np.concatenate((annotations.onset[bad], times)),
+        np.concatenate((annotations.duration[bad], np.zeros(len(times)))),
+        ["BAD"] * sum(bad) + ["EDGE"] * len(times),
+        orig_time=annotations.orig_time,
+    )
+    return view
+
+
 def _filter_slices(raw, reject_by_annotation, matlab_strict):
     """Return the nonempty EEG spans to filter, in original sample coordinates."""
     if reject_by_annotation != "omit" or matlab_strict:
         return [slice(0, raw.n_times)]
-    starts, stops = _annotations_starts_stops(raw, ("edge", "bad"), invert=True)
+    starts, stops = _annotations_starts_stops(
+        _with_edge_boundaries(raw), ("edge", "bad"), invert=True
+    )
     return [slice(start, stop) for start, stop in zip(starts, stops) if start < stop]
 
 

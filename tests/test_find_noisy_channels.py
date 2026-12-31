@@ -797,6 +797,21 @@ def test_nan_in_bad_annotations_with_detrend():
     assert nd.bad_by_nan == [raw.ch_names[3]]
 
 
+def test_omit_detrends_inside_edge_without_crossing_boundaries():
+    """EDGE samples are retained, so they too need independent detrending."""
+    raw = _make_nan_raw().crop(tmin=10, tmax=40)
+    # MNE rounds the end at sample 3750.5 to 3750 relative to the cropped raw.
+    raw.set_annotations(mne.Annotations([5], [10.002], ["EDGE boundary"]))
+    raw._data[:, 1250:3750] += 1e-3
+    data = raw.get_data()
+
+    nd = NoisyChannels(raw, reject_by_annotation="omit")
+    for span in (slice(0, 1250), slice(1250, 3750), slice(3750, None)):
+        expected = removeTrend(data[:, span], 250)
+        np.testing.assert_allclose(nd.EEGData[:, span], expected, atol=1e-15)
+    assert nd.raw_mne.annotations == raw.annotations
+
+
 def test_omit_detrend_matches_without_annotations():
     """Without BAD annotations, the "omit" detrend equals removeTrend."""
     raw = _make_nan_raw()

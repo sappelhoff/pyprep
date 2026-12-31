@@ -13,7 +13,7 @@ from mne.utils import check_random_state
 from scipy import signal
 
 from pyprep.ransac import _TooFewChannelsError, find_bad_by_ransac
-from pyprep.removeTrend import removeTrend
+from pyprep.removeTrend import _with_edge_boundaries, removeTrend
 from pyprep.utils import (
     _filter_design,
     _mad,
@@ -121,7 +121,7 @@ class NoisyChannels:
         if do_detrend:
             if reject_by_annotation == "omit":
                 # Filtering across BAD segments would spread NaN and artifacts
-                self.raw_mne.filter(
+                _with_edge_boundaries(self.raw_mne).filter(
                     l_freq=1.0,
                     h_freq=None,
                     skip_by_annotation=("edge", "bad"),

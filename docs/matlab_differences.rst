@@ -194,7 +194,9 @@ With ``reject_by_annotation="omit"``, segments with an annotation that starts wi
 "bad" in any case (see :ref:`mne:tut-reject-data-spans`) do not influence which
 channels are flagged. They stay in the output, with their line noise. The parts
 between them are detrended and cleaned of line noise separately, so that artifacts
-do not spread.
+do not spread. Annotations starting with "edge" in any case split the filtering
+at their start and end. Unlike "bad" segments, the samples between these boundaries
+are filtered and used for channel assessment unless they also fall in a "bad" segment.
 
 This is meant for a few longer segments, such as breaks. PyPREP warns if there are
 many short ones, because joining the parts between them can cause edge effects. It
