@@ -59,7 +59,7 @@ Bug
 - :class:`~pyprep.Reference` no longer raises an error if a channel that is not an EEG channel is marked as bad, by `Stefan Appelhoff`_ (:gh:`245`)
 - With ``matlab_strict=True``, the number of channels per RANSAC sample is now rounded as in MATLAB PREP. Previously, one channel too few was used by default for 18, 26, 34, 42, 50, 58, ... usable channels, by `Stefan Appelhoff`_ (:gh:`246`)
 - :class:`~pyprep.PrepPipeline` no longer changes the ``prep_params`` dict it is given. Previously, ``"eeg"`` in ``ref_chs`` and ``reref_chs`` was replaced by the channel names of the recording, so that reusing the dict for a recording with other channels referenced to the channels of the first one, by `Huihao Jing`_ (:gh:`238`)
-- With ``reject_by_annotation="omit"``, the warning about many short BAD segments now also counts annotations such as "Bad segment". They were already left out of the analysis, by `Stefan Appelhoff`_
+- With ``reject_by_annotation="omit"``, the warning about many short BAD segments now also counts annotations such as "Bad segment". They were already left out of the analysis, by `Stefan Appelhoff`_ (:gh:`255`)
 
 API
 ~~~
