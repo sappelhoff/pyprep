@@ -64,7 +64,10 @@ def test_line_noise_filtered_only_between_bad_segments(montage, filter_kwargs):
     data = signal + line_noise
     data[13 * sfreq : 13 * sfreq + 3] = [np.nan, np.inf, -np.inf]
     raw = mne.io.RawArray(data[None, :].copy(), mne.create_info(["Cz"], sfreq, "eeg"))
-    raw.set_annotations(mne.Annotations([0, 12], [0, 6], ["EDGE boundary", "BAD_gap"]))
+    # The last EDGE overlaps the BAD gap, but its clean part still needs filtering.
+    raw.set_annotations(
+        mne.Annotations([0, 12, 17], [0, 6, 13], ["EDGE boundary", "BAD_gap", "edge"])
+    )
     prep = PrepPipeline(
         raw,
         dict(ref_chs="eeg", reref_chs="eeg", line_freqs=[50]),
