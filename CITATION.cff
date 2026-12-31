@@ -3,7 +3,7 @@
 # Metadata for citation of this software according to the CFF format (https://citation-file-format.github.io/)
 cff-version: 1.2.0
 title: 'PyPREP: A Python implementation of the preprocessing pipeline (PREP) for EEG data.'
-abstract: 'PyPREP is a Python library to facilitate preprocessing of EEG data. More information can be found at <a href=\"https://pyprep.readthedocs.io\">pyprep.readthedocs.io</a>.'
+abstract: 'PyPREP is a Python library to facilitate preprocessing of EEG data. More information can be found at https://pyprep.readthedocs.io'
 authors:
     - given-names: Stefan
       family-names: Appelhoff
@@ -82,7 +82,6 @@ keywords:
   - mne
   - python
   - electroencephalography
-  - eeg
 message: >-
   Please cite this software using the citation string you can
   find on the Zenodo archive page, or use the data provided
