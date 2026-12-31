@@ -1,7 +1,7 @@
 """Test Robust Reference."""
 
 # Authors: The PyPREP developers
-# SPDX-License-Identifier: MITs
+# SPDX-License-Identifier: MIT
 
 from unittest import mock
 
@@ -213,7 +213,9 @@ def test_no_second_reference_without_bads(raw_clean, matlab_strict):
         bads.clear()
 
     with (
-        mock.patch("pyprep.NoisyChannels.find_all_bads", new=_flag),
+        mock.patch(
+            "pyprep.NoisyChannels.find_all_bads", autospec=True, side_effect=_flag
+        ) as find_all_bads,
         mock.patch.object(Reference, "robust_reference", new=_no_bads_afterwards),
     ):
         reference = Reference(
@@ -221,6 +223,9 @@ def test_no_second_reference_without_bads(raw_clean, matlab_strict):
         ).perform_reference()
     assert reference.noisy_channels["bad_all"] == ["Cz"]
     assert reference.interpolated_channels == []
+    # The bad channels do not change, so the reference is updated only twice. There is
+    # one detection before the updates, one before and after each, and two at the end.
+    assert find_all_bads.call_count == 1 + 3 + 2
 
     interpolated = raw_clean.copy()
     interpolated.info["bads"] = ["Cz"]

@@ -158,13 +158,13 @@ def test_eeglab_create_highpass():
     # Compare initial FIR filter coefficients with EEGLAB
     expected_vals = [5.3691e-5, 5.4165e-5, 5.4651e-5, 5.5149e-5]
     actual_vals = _eeglab_create_highpass(cutoff=1.0, srate=256)[:4]
-    assert all(np.isclose(expected_vals, actual_vals, atol=0.001))
+    np.testing.assert_allclose(actual_vals, expected_vals, rtol=2e-5)
 
     # Compare middle FIR filter coefficient with EEGLAB
     vals = _eeglab_create_highpass(cutoff=1.0, srate=256)
     expected_val = 0.9961
     actual_val = vals[len(vals) // 2]
-    assert np.isclose(expected_val, actual_val, atol=0.001)
+    np.testing.assert_allclose(actual_val, expected_val, rtol=0, atol=5e-5)
 
 
 def test_mad():
