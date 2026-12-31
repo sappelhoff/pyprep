@@ -34,6 +34,8 @@ class PrepPipeline:
         - line_freqs : list of float | np.ndarray
             - The frequencies of the line noise in Hz, for example
               ``np.arange(60, sfreq / 2, 60)``. An empty list skips this stage.
+              ``None`` does not skip it: MNE then searches for the frequencies, which
+              can miss line noise and remove other signals.
         - max_iterations : int | None
             - Limits the iterations of :meth:`robust_reference`. ``None`` and a missing
               key stand for ``4``.
