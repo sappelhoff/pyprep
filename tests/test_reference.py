@@ -277,6 +277,33 @@ def test_some_channels_not_rereferenced(raw_clean, bads, matlab_strict, reref):
 
 
 @pytest.mark.usefixtures("raw_clean")
+def test_reref_chs_do_not_affect_detection(raw_clean):
+    """Test that channels are compared with the same reference in all of them."""
+    ch_names = raw_clean.ch_names
+    every, some = (
+        Reference(
+            raw_clean, {"ref_chs": ch_names, "reref_chs": reref_chs}, ransac=False
+        ).perform_reference()
+        for reref_chs in (ch_names, ch_names[:60])
+    )
+    assert set(some.interpolated_channels) == set(every.interpolated_channels)
+    assert set(some.still_noisy_channels) == set(every.still_noisy_channels)
+
+
+@pytest.mark.usefixtures("raw_clean")
+def test_flat_channels_do_not_mislead_ransac(raw_clean):
+    """Test that flat channels have the same effect as channels marked as bad."""
+    flat = ["C3", "C1", "C5", "FC3", "CP3", "CP1", "CP5", "FC1"]
+    raw = raw_clean.copy()
+    raw._data[mne.pick_channels(raw.ch_names, flat)] = 0
+    params = {"ref_chs": raw.ch_names, "reref_chs": raw.ch_names}
+    found = Reference(raw, params, random_state=1).perform_reference()
+    raw.info["bads"] = flat
+    marked = Reference(raw, params, random_state=1).perform_reference()
+    assert set(found.interpolated_channels) == set(marked.interpolated_channels)
+
+
+@pytest.mark.usefixtures("raw_clean")
 @pytest.mark.parametrize("matlab_strict", [False, True])
 def test_manual_bads_have_no_influence(raw_clean, matlab_strict):
     """Test that the signals of manually marked channels do not affect the results."""

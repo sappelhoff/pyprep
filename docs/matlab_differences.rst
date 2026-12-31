@@ -66,7 +66,8 @@ robust referencing. PyPREP does. It also leaves them out of the reference from t
 start, together with almost dead channels (less than 1% of the median channel
 amplitude): re-referencing writes the inverted reference into such signals, after
 which they may not be detected anymore. For the same reason, PyPREP leaves dropouts
-as recorded when it removes line noise.
+as recorded when it removes line noise, and does not use flat and almost dead channels
+to look for bad channels after referencing.
 
 
 RANSAC
@@ -163,7 +164,7 @@ After the final interpolation, the average of the reference channels is subtract
 again. In MATLAB PREP, channels that are in ``ref_chs`` but not in ``reref_chs``
 still contain the first reference at this point, so a part of it is subtracted from
 the others a second time. PyPREP brings all channels to the same reference for this
-step.
+step, and also to detect bad channels after referencing.
 
 
 Only in PyPREP
