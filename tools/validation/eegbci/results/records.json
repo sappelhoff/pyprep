@@ -1,0 +1,4365 @@
+[
+  {
+    "hf_amplitude_volts": 9.488639999999999e-05,
+    "modes": {
+      "default": {
+        "control": {
+          "flags": {
+            "bad_all": [
+              "AF3",
+              "AF7",
+              "F8",
+              "Fp1",
+              "Iz",
+              "T10",
+              "T7",
+              "T8"
+            ],
+            "bad_by_SNR": [
+              "T10"
+            ],
+            "bad_by_correlation": [
+              "F8",
+              "T10"
+            ],
+            "bad_by_deviation": [
+              "T10"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [
+              "T10",
+              "T8"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [
+              "AF3",
+              "AF7",
+              "Fp1",
+              "Iz",
+              "T7",
+              "T8"
+            ],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "AF7",
+              "CPz",
+              "F4",
+              "F8",
+              "FC6",
+              "Fp1",
+              "Fz",
+              "Iz",
+              "T10",
+              "T7",
+              "T8"
+            ],
+            "bad_by_SNR": [
+              "T10"
+            ],
+            "bad_by_correlation": [
+              "CPz",
+              "F8",
+              "T10"
+            ],
+            "bad_by_deviation": [
+              "F4",
+              "Fz",
+              "T10"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "FC6"
+            ],
+            "bad_by_hf_noise": [
+              "F4",
+              "T10",
+              "T8"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [
+              "AF7",
+              "Fp1",
+              "Fz",
+              "Iz",
+              "T7",
+              "T8"
+            ],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        }
+      },
+      "matlab_strict": {
+        "control": {
+          "flags": {
+            "bad_all": [
+              "F8",
+              "T10",
+              "T8"
+            ],
+            "bad_by_SNR": [
+              "T10"
+            ],
+            "bad_by_correlation": [
+              "F8",
+              "T10"
+            ],
+            "bad_by_deviation": [
+              "T10"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [
+              "T10",
+              "T8"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "CPz",
+              "F4",
+              "F8",
+              "FC6",
+              "Fz",
+              "T10",
+              "T8"
+            ],
+            "bad_by_SNR": [
+              "T10"
+            ],
+            "bad_by_correlation": [
+              "CPz",
+              "F8",
+              "T10"
+            ],
+            "bad_by_deviation": [
+              "F4",
+              "Fz",
+              "T10"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "FC6"
+            ],
+            "bad_by_hf_noise": [
+              "F4",
+              "T10",
+              "T8"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        }
+      }
+    },
+    "n_channels": 64,
+    "record": "S001R01",
+    "run": 1,
+    "samples": 9600,
+    "subject": 1,
+    "targets": {
+      "dropout": "CPz",
+      "flat": "FC6",
+      "gain": "Fz",
+      "hf_noise": "F4",
+      "reversed": "T10"
+    }
+  },
+  {
+    "hf_amplitude_volts": 0.0001008168,
+    "modes": {
+      "default": {
+        "control": {
+          "flags": {
+            "bad_all": [
+              "Iz",
+              "O1",
+              "O2",
+              "Oz",
+              "PO8",
+              "T10",
+              "T8"
+            ],
+            "bad_by_SNR": [
+              "T10"
+            ],
+            "bad_by_correlation": [
+              "T10"
+            ],
+            "bad_by_deviation": [
+              "O1",
+              "O2",
+              "PO8"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [
+              "T10",
+              "T8"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [
+              "Iz",
+              "O1",
+              "O2",
+              "Oz",
+              "T8"
+            ],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "C6",
+              "CP5",
+              "CPz",
+              "FC1",
+              "FC4",
+              "Iz",
+              "O1",
+              "O2",
+              "Oz",
+              "T10",
+              "T8"
+            ],
+            "bad_by_SNR": [
+              "T10"
+            ],
+            "bad_by_correlation": [
+              "C6",
+              "FC1",
+              "T10"
+            ],
+            "bad_by_deviation": [
+              "CP5",
+              "FC4"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "CPz"
+            ],
+            "bad_by_hf_noise": [
+              "CP5",
+              "T10",
+              "T8"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [
+              "FC4",
+              "Iz",
+              "O1",
+              "O2",
+              "Oz",
+              "T8"
+            ],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        }
+      },
+      "matlab_strict": {
+        "control": {
+          "flags": {
+            "bad_all": [
+              "O1",
+              "O2",
+              "PO8",
+              "T10",
+              "T8"
+            ],
+            "bad_by_SNR": [
+              "T10"
+            ],
+            "bad_by_correlation": [
+              "T10"
+            ],
+            "bad_by_deviation": [
+              "O1",
+              "O2",
+              "PO8"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [
+              "T10",
+              "T8"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "C6",
+              "CP5",
+              "CPz",
+              "FC1",
+              "FC4",
+              "T10",
+              "T8"
+            ],
+            "bad_by_SNR": [
+              "T10"
+            ],
+            "bad_by_correlation": [
+              "C6",
+              "FC1",
+              "T10"
+            ],
+            "bad_by_deviation": [
+              "CP5",
+              "FC4"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "CPz"
+            ],
+            "bad_by_hf_noise": [
+              "CP5",
+              "T10",
+              "T8"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        }
+      }
+    },
+    "n_channels": 64,
+    "record": "S001R02",
+    "run": 2,
+    "samples": 9600,
+    "subject": 1,
+    "targets": {
+      "dropout": "FC1",
+      "flat": "CPz",
+      "gain": "FC4",
+      "hf_noise": "CP5",
+      "reversed": "C6"
+    }
+  },
+  {
+    "hf_amplitude_volts": 0.00013936439999999998,
+    "modes": {
+      "default": {
+        "control": {
+          "flags": {
+            "bad_all": [
+              "AF3",
+              "AF4",
+              "AF7",
+              "AF8",
+              "F5",
+              "F8",
+              "FC1",
+              "FC5",
+              "Fp1",
+              "Fp2",
+              "Iz",
+              "P6",
+              "T10"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "Iz",
+              "P6",
+              "T10"
+            ],
+            "bad_by_deviation": [],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [
+              "AF4",
+              "Fp2"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [
+              "AF3",
+              "AF4",
+              "AF7",
+              "AF8",
+              "F5",
+              "Fp1",
+              "Fp2"
+            ],
+            "bad_by_ransac": [
+              "F8",
+              "FC1",
+              "FC5"
+            ]
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "AF3",
+              "AF4",
+              "AF7",
+              "AF8",
+              "C4",
+              "F4",
+              "F5",
+              "F8",
+              "FC1",
+              "FC5",
+              "Fp1",
+              "Fp2",
+              "Iz",
+              "P2",
+              "P6",
+              "T10"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "Iz",
+              "P6",
+              "T10"
+            ],
+            "bad_by_deviation": [
+              "C4",
+              "P2"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "F4"
+            ],
+            "bad_by_hf_noise": [
+              "AF4",
+              "Fp2",
+              "P2"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [
+              "AF3",
+              "AF4",
+              "AF7",
+              "AF8",
+              "C4",
+              "F5",
+              "Fp1",
+              "Fp2"
+            ],
+            "bad_by_ransac": [
+              "F8",
+              "FC1",
+              "FC5"
+            ]
+          },
+          "ransac_performed": true
+        }
+      },
+      "matlab_strict": {
+        "control": {
+          "flags": {
+            "bad_all": [
+              "AF4",
+              "F8",
+              "FC1",
+              "FC5",
+              "Fp2",
+              "Iz",
+              "P6",
+              "T10"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "Iz",
+              "P6",
+              "T10"
+            ],
+            "bad_by_deviation": [],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [
+              "AF4",
+              "Fp2"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": [
+              "F8",
+              "FC1",
+              "FC5"
+            ]
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "AF4",
+              "C4",
+              "F4",
+              "F8",
+              "FC1",
+              "FC5",
+              "Fp2",
+              "Iz",
+              "P2",
+              "P6",
+              "T10"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "Iz",
+              "P6",
+              "T10"
+            ],
+            "bad_by_deviation": [
+              "C4",
+              "P2"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "F4"
+            ],
+            "bad_by_hf_noise": [
+              "AF4",
+              "Fp2",
+              "P2"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": [
+              "F8",
+              "FC1",
+              "FC5"
+            ]
+          },
+          "ransac_performed": true
+        }
+      }
+    },
+    "n_channels": 64,
+    "record": "S010R01",
+    "run": 1,
+    "samples": 9600,
+    "subject": 10,
+    "targets": {
+      "dropout": "AF8",
+      "flat": "F4",
+      "gain": "C4",
+      "hf_noise": "P2",
+      "reversed": "T10"
+    }
+  },
+  {
+    "hf_amplitude_volts": 0.00019718579999999995,
+    "modes": {
+      "default": {
+        "control": {
+          "flags": {
+            "bad_all": [
+              "O1",
+              "PO3",
+              "PO7",
+              "T10"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "T10"
+            ],
+            "bad_by_deviation": [],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [
+              "O1",
+              "PO3",
+              "PO7"
+            ],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "C3",
+              "CP4",
+              "O1",
+              "P4",
+              "PO3",
+              "POz",
+              "T10"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "C3",
+              "T10"
+            ],
+            "bad_by_deviation": [
+              "CP4",
+              "POz"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "P4"
+            ],
+            "bad_by_hf_noise": [
+              "POz"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [
+              "CP4",
+              "O1",
+              "PO3"
+            ],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        }
+      },
+      "matlab_strict": {
+        "control": {
+          "flags": {
+            "bad_all": [
+              "T10"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "T10"
+            ],
+            "bad_by_deviation": [],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "C3",
+              "CP4",
+              "P4",
+              "POz",
+              "T10"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "C3",
+              "T10"
+            ],
+            "bad_by_deviation": [
+              "CP4",
+              "POz"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "P4"
+            ],
+            "bad_by_hf_noise": [
+              "POz"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        }
+      }
+    },
+    "n_channels": 64,
+    "record": "S010R02",
+    "run": 2,
+    "samples": 9600,
+    "subject": 10,
+    "targets": {
+      "dropout": "Oz",
+      "flat": "P4",
+      "gain": "CP4",
+      "hf_noise": "POz",
+      "reversed": "C3"
+    }
+  },
+  {
+    "hf_amplitude_volts": 5.04084e-05,
+    "modes": {
+      "default": {
+        "control": {
+          "flags": {
+            "bad_all": [
+              "AF4",
+              "AF7",
+              "AF8",
+              "F4",
+              "F6",
+              "F7",
+              "F8",
+              "Fp1",
+              "Fp2",
+              "Iz",
+              "T10"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "F6",
+              "T10"
+            ],
+            "bad_by_deviation": [],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [
+              "Iz"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [
+              "AF4",
+              "AF7",
+              "AF8",
+              "F4",
+              "F6",
+              "F7",
+              "F8",
+              "Fp1",
+              "Fp2"
+            ],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "AF7",
+              "AF8",
+              "F2",
+              "F4",
+              "F6",
+              "F7",
+              "F8",
+              "FC2",
+              "Fp1",
+              "Fp2",
+              "Iz",
+              "P7",
+              "PO8",
+              "T10"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "F6",
+              "FC2",
+              "PO8",
+              "T10"
+            ],
+            "bad_by_deviation": [
+              "AF7",
+              "P7"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "F2"
+            ],
+            "bad_by_hf_noise": [
+              "AF7",
+              "Iz"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [
+              "AF7",
+              "AF8",
+              "F4",
+              "F6",
+              "F7",
+              "F8",
+              "Fp1",
+              "Fp2",
+              "P7"
+            ],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        }
+      },
+      "matlab_strict": {
+        "control": {
+          "flags": {
+            "bad_all": [
+              "F6",
+              "Iz",
+              "T10"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "F6",
+              "T10"
+            ],
+            "bad_by_deviation": [],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [
+              "Iz"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "AF7",
+              "F2",
+              "F6",
+              "FC2",
+              "Iz",
+              "P7",
+              "PO8",
+              "T10"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "F6",
+              "FC2",
+              "PO8",
+              "T10"
+            ],
+            "bad_by_deviation": [
+              "AF7",
+              "P7"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "F2"
+            ],
+            "bad_by_hf_noise": [
+              "AF7",
+              "Iz"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        }
+      }
+    },
+    "n_channels": 64,
+    "record": "S019R01",
+    "run": 1,
+    "samples": 9600,
+    "subject": 19,
+    "targets": {
+      "dropout": "FC2",
+      "flat": "F2",
+      "gain": "P7",
+      "hf_noise": "AF7",
+      "reversed": "PO8"
+    }
+  },
+  {
+    "hf_amplitude_volts": 5.633879999999999e-05,
+    "modes": {
+      "default": {
+        "control": {
+          "flags": {
+            "bad_all": [
+              "AF4",
+              "AF7",
+              "AF8",
+              "F6",
+              "Fp1",
+              "Iz",
+              "T10",
+              "T8",
+              "TP8"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "T10"
+            ],
+            "bad_by_deviation": [],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [
+              "Iz"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [
+              "AF4",
+              "AF7",
+              "AF8",
+              "F6",
+              "Fp1",
+              "T8",
+              "TP8"
+            ],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "AF4",
+              "AF7",
+              "AF8",
+              "CP6",
+              "F2",
+              "F6",
+              "Fp1",
+              "Iz",
+              "P6",
+              "T10",
+              "T8",
+              "T9",
+              "TP8"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "CP6",
+              "P6",
+              "T10"
+            ],
+            "bad_by_deviation": [
+              "F2",
+              "T9"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "T8"
+            ],
+            "bad_by_hf_noise": [
+              "F2",
+              "Iz"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [
+              "AF4",
+              "AF7",
+              "AF8",
+              "F6",
+              "Fp1",
+              "T9",
+              "TP8"
+            ],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        }
+      },
+      "matlab_strict": {
+        "control": {
+          "flags": {
+            "bad_all": [
+              "Iz",
+              "T10"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "T10"
+            ],
+            "bad_by_deviation": [],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [
+              "Iz"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "CP6",
+              "F2",
+              "Iz",
+              "P6",
+              "T10",
+              "T8",
+              "T9"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "CP6",
+              "P6",
+              "T10"
+            ],
+            "bad_by_deviation": [
+              "F2",
+              "T9"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "T8"
+            ],
+            "bad_by_hf_noise": [
+              "F2",
+              "Iz"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        }
+      }
+    },
+    "n_channels": 64,
+    "record": "S019R02",
+    "run": 2,
+    "samples": 9600,
+    "subject": 19,
+    "targets": {
+      "dropout": "CP6",
+      "flat": "T8",
+      "gain": "T9",
+      "hf_noise": "F2",
+      "reversed": "P6"
+    }
+  },
+  {
+    "hf_amplitude_volts": 0.000155673,
+    "modes": {
+      "default": {
+        "control": {
+          "flags": {
+            "bad_all": [
+              "AF3",
+              "AF7",
+              "AF8",
+              "F8",
+              "FC6",
+              "FT8",
+              "Fp1",
+              "Fp2",
+              "Fpz"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "F8",
+              "FT8"
+            ],
+            "bad_by_deviation": [],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [
+              "AF3",
+              "AF7",
+              "AF8",
+              "F8",
+              "FC6",
+              "FT8",
+              "Fp1",
+              "Fp2",
+              "Fpz"
+            ],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "AF3",
+              "AF7",
+              "AF8",
+              "F8",
+              "FC6",
+              "FT7",
+              "FT8",
+              "Fp1",
+              "Fp2",
+              "Fpz",
+              "P2",
+              "P8"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "AF8",
+              "F8",
+              "FT8"
+            ],
+            "bad_by_deviation": [
+              "FT7",
+              "P2"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "P8"
+            ],
+            "bad_by_hf_noise": [
+              "FT7"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [
+              "AF3",
+              "AF7",
+              "F8",
+              "FC6",
+              "FT8",
+              "Fp1",
+              "Fp2",
+              "Fpz",
+              "P2"
+            ],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        }
+      },
+      "matlab_strict": {
+        "control": {
+          "flags": {
+            "bad_all": [
+              "F8",
+              "FT8"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "F8",
+              "FT8"
+            ],
+            "bad_by_deviation": [],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "AF8",
+              "F8",
+              "FT7",
+              "FT8",
+              "P2",
+              "P8"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "AF8",
+              "F8",
+              "FT8"
+            ],
+            "bad_by_deviation": [
+              "FT7",
+              "P2"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "P8"
+            ],
+            "bad_by_hf_noise": [
+              "FT7"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        }
+      }
+    },
+    "n_channels": 64,
+    "record": "S028R01",
+    "run": 1,
+    "samples": 9600,
+    "subject": 28,
+    "targets": {
+      "dropout": "Fp1",
+      "flat": "P8",
+      "gain": "P2",
+      "hf_noise": "FT7",
+      "reversed": "AF8"
+    }
+  },
+  {
+    "hf_amplitude_volts": 0.0002431464,
+    "modes": {
+      "default": {
+        "control": {
+          "flags": {
+            "bad_all": [
+              "F8",
+              "FC6",
+              "FT8",
+              "T10"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "F8",
+              "FT8"
+            ],
+            "bad_by_deviation": [],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [
+              "T10"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [
+              "FC6",
+              "FT8"
+            ],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "F8",
+              "FC5",
+              "FC6",
+              "FT8",
+              "O2",
+              "PO4",
+              "PO8",
+              "T10"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "F8",
+              "FT8",
+              "O2"
+            ],
+            "bad_by_deviation": [
+              "PO4",
+              "PO8"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "FC5"
+            ],
+            "bad_by_hf_noise": [
+              "PO8",
+              "T10"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [
+              "FC6",
+              "FT8",
+              "PO4"
+            ],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        }
+      },
+      "matlab_strict": {
+        "control": {
+          "flags": {
+            "bad_all": [
+              "F8",
+              "FT8",
+              "T10"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "F8",
+              "FT8"
+            ],
+            "bad_by_deviation": [],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [
+              "T10"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "F8",
+              "FC5",
+              "FT8",
+              "O2",
+              "PO4",
+              "PO8",
+              "T10"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "F8",
+              "FT8",
+              "O2"
+            ],
+            "bad_by_deviation": [
+              "PO4",
+              "PO8"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "FC5"
+            ],
+            "bad_by_hf_noise": [
+              "PO8",
+              "T10"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        }
+      }
+    },
+    "n_channels": 64,
+    "record": "S028R02",
+    "run": 2,
+    "samples": 9600,
+    "subject": 28,
+    "targets": {
+      "dropout": "CPz",
+      "flat": "FC5",
+      "gain": "PO4",
+      "hf_noise": "PO8",
+      "reversed": "O2"
+    }
+  },
+  {
+    "hf_amplitude_volts": 4.744319999999999e-05,
+    "modes": {
+      "default": {
+        "control": {
+          "flags": {
+            "bad_all": [
+              "AF3",
+              "AF4",
+              "AF7",
+              "AF8",
+              "AFz",
+              "C5",
+              "Fp1",
+              "Fp2",
+              "Fpz",
+              "T10",
+              "T7",
+              "T8",
+              "T9",
+              "TP8"
+            ],
+            "bad_by_SNR": [
+              "T10"
+            ],
+            "bad_by_correlation": [
+              "AF7",
+              "AF8",
+              "Fp1",
+              "T10",
+              "T9"
+            ],
+            "bad_by_deviation": [
+              "T10"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [
+              "T10",
+              "T8",
+              "TP8"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [
+              "AF3",
+              "AF4",
+              "AF7",
+              "AF8",
+              "AFz",
+              "C5",
+              "Fp1",
+              "Fp2",
+              "Fpz",
+              "T7"
+            ],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "AF3",
+              "AF4",
+              "AF7",
+              "AF8",
+              "AFz",
+              "C2",
+              "C5",
+              "CP3",
+              "CP6",
+              "F8",
+              "Fp1",
+              "Fp2",
+              "Fpz",
+              "T10",
+              "T7",
+              "T8",
+              "T9",
+              "TP8"
+            ],
+            "bad_by_SNR": [
+              "T10"
+            ],
+            "bad_by_correlation": [
+              "AF7",
+              "AF8",
+              "CP6",
+              "T10",
+              "T9"
+            ],
+            "bad_by_deviation": [
+              "C2",
+              "CP3",
+              "T10"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "F8"
+            ],
+            "bad_by_hf_noise": [
+              "CP3",
+              "T10",
+              "T8",
+              "TP8"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [
+              "AF3",
+              "AF4",
+              "AF7",
+              "AF8",
+              "AFz",
+              "C2",
+              "C5",
+              "Fp1",
+              "Fp2",
+              "Fpz",
+              "T7"
+            ],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        }
+      },
+      "matlab_strict": {
+        "control": {
+          "flags": {
+            "bad_all": [
+              "AF7",
+              "AF8",
+              "Fp1",
+              "T10",
+              "T8",
+              "T9",
+              "TP8"
+            ],
+            "bad_by_SNR": [
+              "T10"
+            ],
+            "bad_by_correlation": [
+              "AF7",
+              "AF8",
+              "Fp1",
+              "T10",
+              "T9"
+            ],
+            "bad_by_deviation": [
+              "T10"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [
+              "T10",
+              "T8",
+              "TP8"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "AF7",
+              "AF8",
+              "C2",
+              "CP3",
+              "CP6",
+              "F8",
+              "T10",
+              "T8",
+              "T9",
+              "TP8"
+            ],
+            "bad_by_SNR": [
+              "T10"
+            ],
+            "bad_by_correlation": [
+              "AF7",
+              "AF8",
+              "CP6",
+              "T10",
+              "T9"
+            ],
+            "bad_by_deviation": [
+              "C2",
+              "CP3",
+              "T10"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "F8"
+            ],
+            "bad_by_hf_noise": [
+              "CP3",
+              "T10",
+              "T8",
+              "TP8"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        }
+      }
+    },
+    "n_channels": 64,
+    "record": "S037R01",
+    "run": 1,
+    "samples": 9600,
+    "subject": 37,
+    "targets": {
+      "dropout": "FC6",
+      "flat": "F8",
+      "gain": "C2",
+      "hf_noise": "CP3",
+      "reversed": "CP6"
+    }
+  },
+  {
+    "hf_amplitude_volts": 4.4478e-05,
+    "modes": {
+      "default": {
+        "control": {
+          "flags": {
+            "bad_all": [
+              "FT8",
+              "P3",
+              "T10"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "FT8",
+              "P3"
+            ],
+            "bad_by_deviation": [
+              "T10"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "CP4",
+              "F6",
+              "FC4",
+              "FT8",
+              "P3",
+              "P5",
+              "PO3",
+              "T10"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "FT8",
+              "P3",
+              "P5",
+              "PO3"
+            ],
+            "bad_by_deviation": [
+              "CP4",
+              "FC4",
+              "T10"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "F6"
+            ],
+            "bad_by_hf_noise": [
+              "FC4"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [
+              "CP4"
+            ],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        }
+      },
+      "matlab_strict": {
+        "control": {
+          "flags": {
+            "bad_all": [
+              "FT8",
+              "P3",
+              "T10"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "FT8",
+              "P3"
+            ],
+            "bad_by_deviation": [
+              "T10"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "CP4",
+              "F6",
+              "FC4",
+              "FT8",
+              "P3",
+              "P5",
+              "PO3",
+              "T10"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "FT8",
+              "P3",
+              "P5",
+              "PO3"
+            ],
+            "bad_by_deviation": [
+              "CP4",
+              "FC4",
+              "T10"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "F6"
+            ],
+            "bad_by_hf_noise": [
+              "FC4"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        }
+      }
+    },
+    "n_channels": 64,
+    "record": "S037R02",
+    "run": 2,
+    "samples": 9600,
+    "subject": 37,
+    "targets": {
+      "dropout": "P5",
+      "flat": "F6",
+      "gain": "CP4",
+      "hf_noise": "FC4",
+      "reversed": "PO3"
+    }
+  },
+  {
+    "hf_amplitude_volts": 8.59908e-05,
+    "modes": {
+      "default": {
+        "control": {
+          "flags": {
+            "bad_all": [
+              "AF7",
+              "AF8",
+              "F5",
+              "F7",
+              "FT8",
+              "Fp1",
+              "Fp2",
+              "Fpz",
+              "T10"
+            ],
+            "bad_by_SNR": [
+              "T10"
+            ],
+            "bad_by_correlation": [
+              "FT8",
+              "T10"
+            ],
+            "bad_by_deviation": [],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [
+              "T10"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [
+              "AF7",
+              "AF8",
+              "F5",
+              "F7",
+              "Fp1",
+              "Fp2",
+              "Fpz",
+              "T10"
+            ],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "AF7",
+              "AF8",
+              "CP1",
+              "F5",
+              "F7",
+              "FT8",
+              "Fp1",
+              "Fp2",
+              "Fpz",
+              "O2",
+              "P4",
+              "P7",
+              "POz",
+              "T10"
+            ],
+            "bad_by_SNR": [
+              "T10"
+            ],
+            "bad_by_correlation": [
+              "FT8",
+              "O2",
+              "P4",
+              "T10"
+            ],
+            "bad_by_deviation": [
+              "CP1",
+              "P7"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "POz"
+            ],
+            "bad_by_hf_noise": [
+              "CP1",
+              "T10"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [
+              "AF7",
+              "AF8",
+              "F5",
+              "F7",
+              "Fp1",
+              "Fp2",
+              "Fpz",
+              "P7",
+              "T10"
+            ],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        }
+      },
+      "matlab_strict": {
+        "control": {
+          "flags": {
+            "bad_all": [
+              "FT8",
+              "T10"
+            ],
+            "bad_by_SNR": [
+              "T10"
+            ],
+            "bad_by_correlation": [
+              "FT8",
+              "T10"
+            ],
+            "bad_by_deviation": [],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [
+              "T10"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "CP1",
+              "FT8",
+              "O2",
+              "P4",
+              "P7",
+              "POz",
+              "T10"
+            ],
+            "bad_by_SNR": [
+              "T10"
+            ],
+            "bad_by_correlation": [
+              "FT8",
+              "O2",
+              "P4",
+              "T10"
+            ],
+            "bad_by_deviation": [
+              "CP1",
+              "P7"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "POz"
+            ],
+            "bad_by_hf_noise": [
+              "CP1",
+              "T10"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        }
+      }
+    },
+    "n_channels": 64,
+    "record": "S046R01",
+    "run": 1,
+    "samples": 9600,
+    "subject": 46,
+    "targets": {
+      "dropout": "O2",
+      "flat": "POz",
+      "gain": "P7",
+      "hf_noise": "CP1",
+      "reversed": "P4"
+    }
+  },
+  {
+    "hf_amplitude_volts": 9.488639999999999e-05,
+    "modes": {
+      "default": {
+        "control": {
+          "flags": {
+            "bad_all": [
+              "AF7",
+              "F5",
+              "F7",
+              "T10"
+            ],
+            "bad_by_SNR": [
+              "T10"
+            ],
+            "bad_by_correlation": [
+              "T10"
+            ],
+            "bad_by_deviation": [],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [
+              "T10"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [
+              "AF7",
+              "F5",
+              "F7",
+              "T10"
+            ],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "AF7",
+              "F1",
+              "F5",
+              "F7",
+              "Fp2",
+              "Fz",
+              "P4",
+              "T10"
+            ],
+            "bad_by_SNR": [
+              "T10"
+            ],
+            "bad_by_correlation": [
+              "F1",
+              "P4",
+              "T10"
+            ],
+            "bad_by_deviation": [
+              "AF7",
+              "Fp2"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "Fz"
+            ],
+            "bad_by_hf_noise": [
+              "Fp2",
+              "T10"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [
+              "AF7",
+              "F5",
+              "F7",
+              "T10"
+            ],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        }
+      },
+      "matlab_strict": {
+        "control": {
+          "flags": {
+            "bad_all": [
+              "T10"
+            ],
+            "bad_by_SNR": [
+              "T10"
+            ],
+            "bad_by_correlation": [
+              "T10"
+            ],
+            "bad_by_deviation": [],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [
+              "T10"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "AF7",
+              "F1",
+              "Fp2",
+              "Fz",
+              "P4",
+              "T10"
+            ],
+            "bad_by_SNR": [
+              "T10"
+            ],
+            "bad_by_correlation": [
+              "F1",
+              "P4",
+              "T10"
+            ],
+            "bad_by_deviation": [
+              "AF7",
+              "Fp2"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "Fz"
+            ],
+            "bad_by_hf_noise": [
+              "Fp2",
+              "T10"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        }
+      }
+    },
+    "n_channels": 64,
+    "record": "S046R02",
+    "run": 2,
+    "samples": 9600,
+    "subject": 46,
+    "targets": {
+      "dropout": "F1",
+      "flat": "Fz",
+      "gain": "AF7",
+      "hf_noise": "Fp2",
+      "reversed": "P4"
+    }
+  },
+  {
+    "hf_amplitude_volts": 5.04084e-05,
+    "modes": {
+      "default": {
+        "control": {
+          "flags": {
+            "bad_all": [
+              "AF4",
+              "AF7",
+              "AF8",
+              "CP5",
+              "F6",
+              "FT8",
+              "Fp1",
+              "Fp2",
+              "Fpz",
+              "Iz",
+              "O1",
+              "O2",
+              "T8",
+              "T9",
+              "TP7"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "CP5",
+              "T8"
+            ],
+            "bad_by_deviation": [
+              "F6",
+              "Iz"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [
+              "Iz",
+              "O1",
+              "O2",
+              "T9",
+              "TP7"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [
+              "AF4",
+              "AF7",
+              "AF8",
+              "F6",
+              "FT8",
+              "Fp1",
+              "Fp2",
+              "Fpz",
+              "T9"
+            ],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "AF4",
+              "AF7",
+              "AF8",
+              "C2",
+              "CP5",
+              "Cz",
+              "F6",
+              "FC5",
+              "FT8",
+              "Fp1",
+              "Fp2",
+              "Fpz",
+              "Iz",
+              "O1",
+              "T8",
+              "T9",
+              "TP7",
+              "TP8"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "CP5",
+              "FC5",
+              "T8",
+              "TP8"
+            ],
+            "bad_by_deviation": [
+              "Cz",
+              "F6",
+              "Fp1",
+              "Iz"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "C2"
+            ],
+            "bad_by_hf_noise": [
+              "Fp1",
+              "Iz",
+              "O1",
+              "T9",
+              "TP7"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [
+              "AF4",
+              "AF7",
+              "AF8",
+              "Cz",
+              "F6",
+              "FT8",
+              "Fp1",
+              "Fp2",
+              "Fpz",
+              "T9"
+            ],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        }
+      },
+      "matlab_strict": {
+        "control": {
+          "flags": {
+            "bad_all": [
+              "CP5",
+              "F6",
+              "Iz",
+              "O1",
+              "O2",
+              "T8",
+              "T9",
+              "TP7"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "CP5",
+              "T8"
+            ],
+            "bad_by_deviation": [
+              "F6",
+              "Iz"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [
+              "Iz",
+              "O1",
+              "O2",
+              "T9",
+              "TP7"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "C2",
+              "CP5",
+              "Cz",
+              "F6",
+              "FC5",
+              "Fp1",
+              "Iz",
+              "T8",
+              "T9",
+              "TP7",
+              "TP8"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "CP5",
+              "FC5",
+              "T8",
+              "TP8"
+            ],
+            "bad_by_deviation": [
+              "Cz",
+              "F6",
+              "Fp1",
+              "Iz"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "C2"
+            ],
+            "bad_by_hf_noise": [
+              "Fp1",
+              "Iz",
+              "T9",
+              "TP7"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        }
+      }
+    },
+    "n_channels": 64,
+    "record": "S055R01",
+    "run": 1,
+    "samples": 9600,
+    "subject": 55,
+    "targets": {
+      "dropout": "TP8",
+      "flat": "C2",
+      "gain": "Cz",
+      "hf_noise": "Fp1",
+      "reversed": "FC5"
+    }
+  },
+  {
+    "hf_amplitude_volts": 7.857779999999999e-05,
+    "modes": {
+      "default": {
+        "control": {
+          "flags": {
+            "bad_all": [
+              "FT8",
+              "Iz",
+              "P8",
+              "T9",
+              "TP7",
+              "TP8"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "FT8"
+            ],
+            "bad_by_deviation": [],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [
+              "Iz",
+              "P8",
+              "T9",
+              "TP7",
+              "TP8"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [
+              "T9"
+            ],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "C4",
+              "C5",
+              "CP3",
+              "FT8",
+              "Iz",
+              "O2",
+              "P8",
+              "T9",
+              "TP7",
+              "TP8"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "CP3",
+              "FT8"
+            ],
+            "bad_by_deviation": [
+              "C4",
+              "O2"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "C5"
+            ],
+            "bad_by_hf_noise": [
+              "C4",
+              "Iz",
+              "P8",
+              "T9",
+              "TP7",
+              "TP8"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [
+              "O2",
+              "T9"
+            ],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        }
+      },
+      "matlab_strict": {
+        "control": {
+          "flags": {
+            "bad_all": [
+              "FT8",
+              "Iz",
+              "P8",
+              "T9",
+              "TP7",
+              "TP8"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "FT8"
+            ],
+            "bad_by_deviation": [],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [
+              "Iz",
+              "P8",
+              "T9",
+              "TP7",
+              "TP8"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "C4",
+              "C5",
+              "CP3",
+              "FT8",
+              "Iz",
+              "O2",
+              "P8",
+              "T9",
+              "TP7",
+              "TP8"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "CP3",
+              "FT8"
+            ],
+            "bad_by_deviation": [
+              "C4",
+              "O2"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "C5"
+            ],
+            "bad_by_hf_noise": [
+              "C4",
+              "Iz",
+              "P8",
+              "T9",
+              "TP7",
+              "TP8"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        }
+      }
+    },
+    "n_channels": 64,
+    "record": "S055R02",
+    "run": 2,
+    "samples": 9600,
+    "subject": 55,
+    "targets": {
+      "dropout": "PO3",
+      "flat": "C5",
+      "gain": "O2",
+      "hf_noise": "C4",
+      "reversed": "CP3"
+    }
+  },
+  {
+    "hf_amplitude_volts": 6.52344e-05,
+    "modes": {
+      "default": {
+        "control": {
+          "flags": {
+            "bad_all": [
+              "AF4",
+              "AF7",
+              "AF8",
+              "C5",
+              "C6",
+              "F6",
+              "F8",
+              "FC4",
+              "FC6",
+              "FT7",
+              "FT8",
+              "T10",
+              "T7",
+              "TP7"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "AF8",
+              "F8",
+              "FT8",
+              "T10",
+              "TP7"
+            ],
+            "bad_by_deviation": [
+              "AF8"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [
+              "FT7"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [
+              "AF4",
+              "AF7",
+              "AF8",
+              "C5",
+              "C6",
+              "F6",
+              "F8",
+              "FC4",
+              "FC6",
+              "FT7",
+              "FT8",
+              "T7"
+            ],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "AF4",
+              "AF7",
+              "AF8",
+              "C2",
+              "C5",
+              "C6",
+              "F2",
+              "F6",
+              "F8",
+              "FC4",
+              "FC6",
+              "FT7",
+              "FT8",
+              "PO3",
+              "T10",
+              "T7",
+              "TP7"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "AF8",
+              "F2",
+              "F8",
+              "FT8",
+              "T10",
+              "TP7"
+            ],
+            "bad_by_deviation": [
+              "AF8",
+              "C2",
+              "T7"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "PO3"
+            ],
+            "bad_by_hf_noise": [
+              "C2"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [
+              "AF4",
+              "AF7",
+              "AF8",
+              "C5",
+              "C6",
+              "F6",
+              "F8",
+              "FC4",
+              "FC6",
+              "FT7",
+              "FT8",
+              "T7"
+            ],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        }
+      },
+      "matlab_strict": {
+        "control": {
+          "flags": {
+            "bad_all": [
+              "AF8",
+              "F8",
+              "FT8",
+              "T10",
+              "TP7"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "AF8",
+              "F8",
+              "FT8",
+              "T10",
+              "TP7"
+            ],
+            "bad_by_deviation": [
+              "AF8"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "AF8",
+              "C2",
+              "F2",
+              "F8",
+              "FT8",
+              "PO3",
+              "T10",
+              "T7",
+              "TP7"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "AF8",
+              "F2",
+              "F8",
+              "FT8",
+              "T10",
+              "TP7"
+            ],
+            "bad_by_deviation": [
+              "AF8",
+              "C2",
+              "T7"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "PO3"
+            ],
+            "bad_by_hf_noise": [
+              "C2"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        }
+      }
+    },
+    "n_channels": 64,
+    "record": "S064R01",
+    "run": 1,
+    "samples": 9600,
+    "subject": 64,
+    "targets": {
+      "dropout": "F2",
+      "flat": "PO3",
+      "gain": "T7",
+      "hf_noise": "C2",
+      "reversed": "FT8"
+    }
+  },
+  {
+    "hf_amplitude_volts": 6.819959999999999e-05,
+    "modes": {
+      "default": {
+        "control": {
+          "flags": {
+            "bad_all": [
+              "AF8",
+              "C5",
+              "C6",
+              "FT7",
+              "T10",
+              "T8"
+            ],
+            "bad_by_SNR": [
+              "T10"
+            ],
+            "bad_by_correlation": [
+              "AF8",
+              "T10"
+            ],
+            "bad_by_deviation": [],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [
+              "C6",
+              "FT7",
+              "T10",
+              "T8"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [
+              "AF8",
+              "C5",
+              "C6",
+              "FT7"
+            ],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "AF8",
+              "C4",
+              "C5",
+              "C6",
+              "CP2",
+              "FT7",
+              "Fpz",
+              "Iz",
+              "T10",
+              "T8"
+            ],
+            "bad_by_SNR": [
+              "T10"
+            ],
+            "bad_by_correlation": [
+              "CP2",
+              "Iz",
+              "T10"
+            ],
+            "bad_by_deviation": [
+              "C4",
+              "Fpz"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "C6"
+            ],
+            "bad_by_hf_noise": [
+              "C4",
+              "FT7",
+              "T10",
+              "T8"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [
+              "AF8",
+              "C5",
+              "FT7",
+              "Fpz"
+            ],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        }
+      },
+      "matlab_strict": {
+        "control": {
+          "flags": {
+            "bad_all": [
+              "AF8",
+              "C6",
+              "FT7",
+              "T10",
+              "T8"
+            ],
+            "bad_by_SNR": [
+              "T10"
+            ],
+            "bad_by_correlation": [
+              "AF8",
+              "T10"
+            ],
+            "bad_by_deviation": [],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [
+              "C6",
+              "FT7",
+              "T10",
+              "T8"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "C4",
+              "C6",
+              "CP2",
+              "FT7",
+              "Fpz",
+              "Iz",
+              "T10",
+              "T8"
+            ],
+            "bad_by_SNR": [
+              "T10"
+            ],
+            "bad_by_correlation": [
+              "CP2",
+              "Iz",
+              "T10"
+            ],
+            "bad_by_deviation": [
+              "C4",
+              "Fpz"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "C6"
+            ],
+            "bad_by_hf_noise": [
+              "C4",
+              "FT7",
+              "T10",
+              "T8"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        }
+      }
+    },
+    "n_channels": 64,
+    "record": "S064R02",
+    "run": 2,
+    "samples": 9600,
+    "subject": 64,
+    "targets": {
+      "dropout": "Iz",
+      "flat": "C6",
+      "gain": "Fpz",
+      "hf_noise": "C4",
+      "reversed": "CP2"
+    }
+  },
+  {
+    "hf_amplitude_volts": 5.633879999999999e-05,
+    "modes": {
+      "default": {
+        "control": {
+          "flags": {
+            "bad_all": [
+              "AF3",
+              "AF7",
+              "AF8",
+              "F8",
+              "Fp1",
+              "Fp2",
+              "T10",
+              "T8",
+              "T9"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "AF8",
+              "F8",
+              "T10",
+              "T8",
+              "T9"
+            ],
+            "bad_by_deviation": [
+              "AF8",
+              "T10"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [
+              "AF3",
+              "AF7",
+              "AF8",
+              "Fp1",
+              "Fp2",
+              "T8",
+              "T9"
+            ],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "AF3",
+              "AF4",
+              "AF7",
+              "AF8",
+              "C2",
+              "F8",
+              "FC1",
+              "Fp1",
+              "Fp2",
+              "Fpz",
+              "T10",
+              "T8",
+              "T9"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "AF4",
+              "AF8",
+              "F8",
+              "FC1",
+              "T10",
+              "T8",
+              "T9"
+            ],
+            "bad_by_deviation": [
+              "AF7",
+              "AF8",
+              "T10"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "C2"
+            ],
+            "bad_by_hf_noise": [
+              "AF7"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [
+              "AF3",
+              "AF7",
+              "AF8",
+              "Fp1",
+              "Fp2",
+              "Fpz",
+              "T10",
+              "T8",
+              "T9"
+            ],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        }
+      },
+      "matlab_strict": {
+        "control": {
+          "flags": {
+            "bad_all": [
+              "AF8",
+              "F8",
+              "T10",
+              "T8",
+              "T9"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "AF8",
+              "F8",
+              "T10",
+              "T8",
+              "T9"
+            ],
+            "bad_by_deviation": [
+              "AF8",
+              "T10"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "AF4",
+              "AF7",
+              "AF8",
+              "C2",
+              "F8",
+              "FC1",
+              "T10",
+              "T8",
+              "T9"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "AF4",
+              "AF8",
+              "F8",
+              "FC1",
+              "T10",
+              "T8",
+              "T9"
+            ],
+            "bad_by_deviation": [
+              "AF7",
+              "AF8",
+              "T10"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "C2"
+            ],
+            "bad_by_hf_noise": [
+              "AF7"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        }
+      }
+    },
+    "n_channels": 64,
+    "record": "S073R01",
+    "run": 1,
+    "samples": 9600,
+    "subject": 73,
+    "targets": {
+      "dropout": "FC1",
+      "flat": "C2",
+      "gain": "T10",
+      "hf_noise": "AF7",
+      "reversed": "AF4"
+    }
+  },
+  {
+    "hf_amplitude_volts": 5.04084e-05,
+    "modes": {
+      "default": {
+        "control": {
+          "flags": {
+            "bad_all": [
+              "C6",
+              "CP6",
+              "FC5",
+              "FC6",
+              "FT7",
+              "Iz",
+              "T10",
+              "T7",
+              "T8",
+              "T9",
+              "TP8"
+            ],
+            "bad_by_SNR": [
+              "T9"
+            ],
+            "bad_by_correlation": [
+              "T10",
+              "T8",
+              "T9",
+              "TP8"
+            ],
+            "bad_by_deviation": [
+              "T10",
+              "T9"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [
+              "C6",
+              "T9"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [
+              "C6",
+              "CP6",
+              "FC5",
+              "FC6",
+              "FT7",
+              "Iz",
+              "T7",
+              "T8",
+              "T9"
+            ],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "C6",
+              "CP5",
+              "FC6",
+              "Iz",
+              "P3",
+              "P5",
+              "PO4",
+              "T10",
+              "T7",
+              "T8",
+              "T9",
+              "TP8"
+            ],
+            "bad_by_SNR": [
+              "T9"
+            ],
+            "bad_by_correlation": [
+              "P3",
+              "PO4",
+              "T10",
+              "T9",
+              "TP8"
+            ],
+            "bad_by_deviation": [
+              "C6",
+              "CP5",
+              "T10"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "P5"
+            ],
+            "bad_by_hf_noise": [
+              "C6",
+              "T9"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [
+              "C6",
+              "CP5",
+              "FC6",
+              "Iz",
+              "T7",
+              "T8",
+              "T9"
+            ],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        }
+      },
+      "matlab_strict": {
+        "control": {
+          "flags": {
+            "bad_all": [
+              "C6",
+              "T10",
+              "T8",
+              "T9",
+              "TP8"
+            ],
+            "bad_by_SNR": [
+              "T9"
+            ],
+            "bad_by_correlation": [
+              "T10",
+              "T8",
+              "T9",
+              "TP8"
+            ],
+            "bad_by_deviation": [
+              "T10",
+              "T9"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [
+              "C6",
+              "T9"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "C6",
+              "CP5",
+              "P3",
+              "P5",
+              "PO4",
+              "T10",
+              "T9",
+              "TP8"
+            ],
+            "bad_by_SNR": [
+              "T9"
+            ],
+            "bad_by_correlation": [
+              "P3",
+              "PO4",
+              "T10",
+              "T9",
+              "TP8"
+            ],
+            "bad_by_deviation": [
+              "C6",
+              "CP5",
+              "T10"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "P5"
+            ],
+            "bad_by_hf_noise": [
+              "C6",
+              "T9"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        }
+      }
+    },
+    "n_channels": 64,
+    "record": "S073R02",
+    "run": 2,
+    "samples": 9600,
+    "subject": 73,
+    "targets": {
+      "dropout": "PO4",
+      "flat": "P5",
+      "gain": "CP5",
+      "hf_noise": "C6",
+      "reversed": "P3"
+    }
+  },
+  {
+    "hf_amplitude_volts": 5.633879999999999e-05,
+    "modes": {
+      "default": {
+        "control": {
+          "flags": {
+            "bad_all": [
+              "AF7",
+              "F5",
+              "F7",
+              "Fp2",
+              "P6",
+              "T7",
+              "T9"
+            ],
+            "bad_by_SNR": [
+              "T9"
+            ],
+            "bad_by_correlation": [
+              "P6",
+              "T9"
+            ],
+            "bad_by_deviation": [
+              "F5",
+              "P6",
+              "T9"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [
+              "T9"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [
+              "AF7",
+              "F5",
+              "F7",
+              "Fp2",
+              "P6",
+              "T7"
+            ],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "AF7",
+              "AFz",
+              "C6",
+              "F5",
+              "F7",
+              "FCz",
+              "Fp2",
+              "Fz",
+              "P6",
+              "PO4",
+              "T9"
+            ],
+            "bad_by_SNR": [
+              "T9"
+            ],
+            "bad_by_correlation": [
+              "FCz",
+              "P6",
+              "PO4",
+              "T9"
+            ],
+            "bad_by_deviation": [
+              "AFz",
+              "C6",
+              "P6",
+              "T9"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "Fz"
+            ],
+            "bad_by_hf_noise": [
+              "AFz",
+              "T9"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [
+              "AF7",
+              "C6",
+              "F5",
+              "F7",
+              "Fp2",
+              "P6"
+            ],
+            "bad_by_ransac": [
+              "F5"
+            ]
+          },
+          "ransac_performed": true
+        }
+      },
+      "matlab_strict": {
+        "control": {
+          "flags": {
+            "bad_all": [
+              "F5",
+              "P6",
+              "T9"
+            ],
+            "bad_by_SNR": [
+              "T9"
+            ],
+            "bad_by_correlation": [
+              "P6",
+              "T9"
+            ],
+            "bad_by_deviation": [
+              "F5",
+              "P6",
+              "T9"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [
+              "T9"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "AFz",
+              "C6",
+              "F5",
+              "FCz",
+              "Fz",
+              "P6",
+              "PO4",
+              "T9"
+            ],
+            "bad_by_SNR": [
+              "T9"
+            ],
+            "bad_by_correlation": [
+              "FCz",
+              "P6",
+              "PO4",
+              "T9"
+            ],
+            "bad_by_deviation": [
+              "AFz",
+              "C6",
+              "P6",
+              "T9"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "Fz"
+            ],
+            "bad_by_hf_noise": [
+              "AFz",
+              "T9"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": [
+              "F5"
+            ]
+          },
+          "ransac_performed": true
+        }
+      }
+    },
+    "n_channels": 64,
+    "record": "S082R01",
+    "run": 1,
+    "samples": 9600,
+    "subject": 82,
+    "targets": {
+      "dropout": "FCz",
+      "flat": "Fz",
+      "gain": "C6",
+      "hf_noise": "AFz",
+      "reversed": "PO4"
+    }
+  },
+  {
+    "hf_amplitude_volts": 6.52344e-05,
+    "modes": {
+      "default": {
+        "control": {
+          "flags": {
+            "bad_all": [
+              "Fp2",
+              "P6",
+              "T10",
+              "T9"
+            ],
+            "bad_by_SNR": [
+              "T9"
+            ],
+            "bad_by_correlation": [
+              "P6",
+              "T9"
+            ],
+            "bad_by_deviation": [
+              "P6",
+              "T10",
+              "T9"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [
+              "T10",
+              "T9"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [
+              "Fp2",
+              "P6",
+              "T9"
+            ],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "FT7",
+              "Fp2",
+              "O2",
+              "P6",
+              "PO4",
+              "Pz",
+              "T10",
+              "T9"
+            ],
+            "bad_by_SNR": [
+              "T9"
+            ],
+            "bad_by_correlation": [
+              "O2",
+              "P6",
+              "Pz",
+              "T9"
+            ],
+            "bad_by_deviation": [
+              "P6",
+              "PO4",
+              "T10",
+              "T9"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "FT7"
+            ],
+            "bad_by_hf_noise": [
+              "T10",
+              "T9"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [
+              "Fp2",
+              "P6",
+              "PO4",
+              "T9"
+            ],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        }
+      },
+      "matlab_strict": {
+        "control": {
+          "flags": {
+            "bad_all": [
+              "P6",
+              "T10",
+              "T9"
+            ],
+            "bad_by_SNR": [
+              "T9"
+            ],
+            "bad_by_correlation": [
+              "P6",
+              "T9"
+            ],
+            "bad_by_deviation": [
+              "P6",
+              "T10",
+              "T9"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [
+              "T10",
+              "T9"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "FT7",
+              "O2",
+              "P6",
+              "PO4",
+              "Pz",
+              "T10",
+              "T9"
+            ],
+            "bad_by_SNR": [
+              "T9"
+            ],
+            "bad_by_correlation": [
+              "O2",
+              "P6",
+              "Pz",
+              "T9"
+            ],
+            "bad_by_deviation": [
+              "P6",
+              "PO4",
+              "T10",
+              "T9"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "FT7"
+            ],
+            "bad_by_hf_noise": [
+              "T10",
+              "T9"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        }
+      }
+    },
+    "n_channels": 64,
+    "record": "S082R02",
+    "run": 2,
+    "samples": 9600,
+    "subject": 82,
+    "targets": {
+      "dropout": "O2",
+      "flat": "FT7",
+      "gain": "PO4",
+      "hf_noise": "T10",
+      "reversed": "Pz"
+    }
+  },
+  {
+    "hf_amplitude_volts": 9.192119999999998e-05,
+    "modes": {
+      "default": {
+        "control": {
+          "flags": {
+            "bad_all": [
+              "C6",
+              "Iz"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [],
+            "bad_by_deviation": [],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [
+              "Iz"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [
+              "C6"
+            ],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "FC1",
+              "FC2",
+              "Iz",
+              "O1",
+              "P5",
+              "TP8"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "FC1",
+              "P5"
+            ],
+            "bad_by_deviation": [
+              "O1"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "TP8"
+            ],
+            "bad_by_hf_noise": [
+              "FC2",
+              "Iz"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [
+              "O1"
+            ],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        }
+      },
+      "matlab_strict": {
+        "control": {
+          "flags": {
+            "bad_all": [
+              "C6",
+              "Iz"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [],
+            "bad_by_deviation": [],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [
+              "C6",
+              "Iz"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "FC1",
+              "FC2",
+              "Iz",
+              "O1",
+              "P5",
+              "TP8"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "FC1",
+              "P5"
+            ],
+            "bad_by_deviation": [
+              "O1"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "TP8"
+            ],
+            "bad_by_hf_noise": [
+              "FC2",
+              "Iz"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        }
+      }
+    },
+    "n_channels": 64,
+    "record": "S091R01",
+    "run": 1,
+    "samples": 9600,
+    "subject": 91,
+    "targets": {
+      "dropout": "FC1",
+      "flat": "TP8",
+      "gain": "O1",
+      "hf_noise": "FC2",
+      "reversed": "P5"
+    }
+  },
+  {
+    "hf_amplitude_volts": 9.19212e-05,
+    "modes": {
+      "default": {
+        "control": {
+          "flags": {
+            "bad_all": [
+              "C5",
+              "C6",
+              "FC5"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [],
+            "bad_by_deviation": [],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [
+              "C5",
+              "C6",
+              "FC5"
+            ],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "AF3",
+              "AF7",
+              "C3",
+              "C5",
+              "C6",
+              "FC5",
+              "FC6",
+              "Fpz",
+              "O1"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "AF3",
+              "AF7"
+            ],
+            "bad_by_deviation": [
+              "C3",
+              "Fpz"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "FC6"
+            ],
+            "bad_by_hf_noise": [
+              "Fpz"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [
+              "C3",
+              "C5",
+              "C6",
+              "FC5",
+              "O1"
+            ],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        }
+      },
+      "matlab_strict": {
+        "control": {
+          "flags": {
+            "bad_all": [],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [],
+            "bad_by_deviation": [],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "AF3",
+              "AF7",
+              "C3",
+              "FC6",
+              "Fpz"
+            ],
+            "bad_by_SNR": [],
+            "bad_by_correlation": [
+              "AF3",
+              "AF7"
+            ],
+            "bad_by_deviation": [
+              "C3",
+              "Fpz"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "FC6"
+            ],
+            "bad_by_hf_noise": [
+              "Fpz"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        }
+      }
+    },
+    "n_channels": 64,
+    "record": "S091R02",
+    "run": 2,
+    "samples": 9600,
+    "subject": 91,
+    "targets": {
+      "dropout": "AF3",
+      "flat": "FC6",
+      "gain": "C3",
+      "hf_noise": "Fpz",
+      "reversed": "AF7"
+    }
+  },
+  {
+    "hf_amplitude_volts": 7.857779999999999e-05,
+    "modes": {
+      "default": {
+        "control": {
+          "flags": {
+            "bad_all": [
+              "CP2",
+              "FC4",
+              "FC5",
+              "FT8",
+              "PO7",
+              "T10",
+              "T8",
+              "T9",
+              "TP7"
+            ],
+            "bad_by_SNR": [
+              "T8"
+            ],
+            "bad_by_correlation": [
+              "CP2",
+              "FC4",
+              "FT8",
+              "T10",
+              "T8"
+            ],
+            "bad_by_deviation": [
+              "CP2",
+              "FC5"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [
+              "T8",
+              "T9"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [
+              "CP2",
+              "FC4",
+              "PO7",
+              "T8",
+              "TP7"
+            ],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "AF7",
+              "C6",
+              "CP2",
+              "FC4",
+              "FC5",
+              "FT8",
+              "P8",
+              "PO7",
+              "T10",
+              "T7",
+              "T8",
+              "T9",
+              "TP7"
+            ],
+            "bad_by_SNR": [
+              "T8"
+            ],
+            "bad_by_correlation": [
+              "AF7",
+              "CP2",
+              "FC4",
+              "FT8",
+              "T10",
+              "T7",
+              "T8"
+            ],
+            "bad_by_deviation": [
+              "C6",
+              "CP2",
+              "PO7"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "P8"
+            ],
+            "bad_by_hf_noise": [
+              "C6",
+              "T8",
+              "T9",
+              "TP7"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [
+              "CP2",
+              "FC4",
+              "PO7",
+              "T8",
+              "TP7"
+            ],
+            "bad_by_ransac": [
+              "FC5",
+              "T9"
+            ]
+          },
+          "ransac_performed": true
+        }
+      },
+      "matlab_strict": {
+        "control": {
+          "flags": {
+            "bad_all": [
+              "CP2",
+              "FC4",
+              "FC5",
+              "FT8",
+              "T10",
+              "T8",
+              "T9",
+              "TP7"
+            ],
+            "bad_by_SNR": [
+              "T8"
+            ],
+            "bad_by_correlation": [
+              "CP2",
+              "FC4",
+              "FT8",
+              "T10",
+              "T8"
+            ],
+            "bad_by_deviation": [
+              "CP2",
+              "FC5"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [
+              "T8",
+              "T9",
+              "TP7"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": []
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "AF7",
+              "C6",
+              "CP2",
+              "FC4",
+              "FC5",
+              "FT8",
+              "P8",
+              "PO7",
+              "T10",
+              "T7",
+              "T8",
+              "T9",
+              "TP7"
+            ],
+            "bad_by_SNR": [
+              "T8"
+            ],
+            "bad_by_correlation": [
+              "AF7",
+              "CP2",
+              "FC4",
+              "FT8",
+              "T10",
+              "T7",
+              "T8"
+            ],
+            "bad_by_deviation": [
+              "C6",
+              "CP2",
+              "PO7"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "P8"
+            ],
+            "bad_by_hf_noise": [
+              "C6",
+              "T8",
+              "T9",
+              "TP7"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": [
+              "FC5",
+              "T9"
+            ]
+          },
+          "ransac_performed": true
+        }
+      }
+    },
+    "n_channels": 64,
+    "record": "S100R01",
+    "run": 1,
+    "samples": 9600,
+    "subject": 100,
+    "targets": {
+      "dropout": "T7",
+      "flat": "P8",
+      "gain": "PO7",
+      "hf_noise": "C6",
+      "reversed": "AF7"
+    }
+  },
+  {
+    "hf_amplitude_volts": 8.30256e-05,
+    "modes": {
+      "default": {
+        "control": {
+          "flags": {
+            "bad_all": [
+              "AF4",
+              "CP2",
+              "FC4",
+              "FC5",
+              "FT8",
+              "Fp2",
+              "Iz",
+              "P8",
+              "T10",
+              "T8",
+              "T9"
+            ],
+            "bad_by_SNR": [
+              "T8"
+            ],
+            "bad_by_correlation": [
+              "CP2",
+              "FC4",
+              "FT8",
+              "P8",
+              "T10",
+              "T8"
+            ],
+            "bad_by_deviation": [
+              "CP2",
+              "FC5"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [
+              "T8",
+              "T9"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [
+              "AF4",
+              "CP2",
+              "Fp2",
+              "T8"
+            ],
+            "bad_by_ransac": [
+              "Iz"
+            ]
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "AF4",
+              "CP2",
+              "F6",
+              "FC4",
+              "FC5",
+              "FT8",
+              "Fp2",
+              "Iz",
+              "P8",
+              "PO3",
+              "PO4",
+              "T10",
+              "T8",
+              "T9",
+              "TP7"
+            ],
+            "bad_by_SNR": [
+              "T8"
+            ],
+            "bad_by_correlation": [
+              "F6",
+              "FC4",
+              "FC5",
+              "FT8",
+              "P8",
+              "T10",
+              "T8"
+            ],
+            "bad_by_deviation": [
+              "FC5",
+              "PO3",
+              "PO4"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "CP2"
+            ],
+            "bad_by_hf_noise": [
+              "PO4",
+              "T8",
+              "T9"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [
+              "AF4",
+              "Fp2",
+              "PO3",
+              "T8",
+              "TP7"
+            ],
+            "bad_by_ransac": [
+              "Iz"
+            ]
+          },
+          "ransac_performed": true
+        }
+      },
+      "matlab_strict": {
+        "control": {
+          "flags": {
+            "bad_all": [
+              "CP2",
+              "FC4",
+              "FC5",
+              "FT8",
+              "Iz",
+              "P8",
+              "T10",
+              "T8",
+              "T9"
+            ],
+            "bad_by_SNR": [
+              "T8"
+            ],
+            "bad_by_correlation": [
+              "CP2",
+              "FC4",
+              "FT8",
+              "P8",
+              "T10",
+              "T8"
+            ],
+            "bad_by_deviation": [
+              "CP2",
+              "FC5"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [],
+            "bad_by_hf_noise": [
+              "T8",
+              "T9"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": [
+              "Iz"
+            ]
+          },
+          "ransac_performed": true
+        },
+        "corrupt": {
+          "flags": {
+            "bad_all": [
+              "CP2",
+              "F6",
+              "FC4",
+              "FC5",
+              "FT8",
+              "Iz",
+              "P8",
+              "PO3",
+              "PO4",
+              "T10",
+              "T8",
+              "T9"
+            ],
+            "bad_by_SNR": [
+              "T8"
+            ],
+            "bad_by_correlation": [
+              "F6",
+              "FC4",
+              "FC5",
+              "FT8",
+              "P8",
+              "T10",
+              "T8"
+            ],
+            "bad_by_deviation": [
+              "FC5",
+              "PO3",
+              "PO4"
+            ],
+            "bad_by_dropout": [],
+            "bad_by_flat": [
+              "CP2"
+            ],
+            "bad_by_hf_noise": [
+              "PO4",
+              "T8",
+              "T9"
+            ],
+            "bad_by_manual": [],
+            "bad_by_nan": [],
+            "bad_by_psd": [],
+            "bad_by_ransac": [
+              "Iz"
+            ]
+          },
+          "ransac_performed": true
+        }
+      }
+    },
+    "n_channels": 64,
+    "record": "S100R02",
+    "run": 2,
+    "samples": 9600,
+    "subject": 100,
+    "targets": {
+      "dropout": "FC5",
+      "flat": "CP2",
+      "gain": "PO3",
+      "hf_noise": "PO4",
+      "reversed": "F6"
+    }
+  }
+]

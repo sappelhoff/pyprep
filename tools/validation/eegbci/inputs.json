@@ -1,0 +1,151 @@
+{
+  "dataset": "PhysioNet eegmmidb 1.0.0",
+  "doi": "10.13026/C28G6P",
+  "checksum_source": "https://physionet.org/files/eegmmidb/1.0.0/SHA256SUMS.txt",
+  "records": [
+    {
+      "record": "S001R01",
+      "url": "https://physionet.org/files/eegmmidb/1.0.0/S001/S001R01.edf",
+      "sha256": "4743b736131a7e147c150e8b37711029b6cda5e356c4b3e8261a03cdcaaf8b0c",
+      "bytes": 1275936
+    },
+    {
+      "record": "S001R02",
+      "url": "https://physionet.org/files/eegmmidb/1.0.0/S001/S001R02.edf",
+      "sha256": "31a95e0a880e6c3d89960d9d62c144f24cc4e9f5d7e93c7f864ef61cd49e847e",
+      "bytes": 1275936
+    },
+    {
+      "record": "S010R01",
+      "url": "https://physionet.org/files/eegmmidb/1.0.0/S010/S010R01.edf",
+      "sha256": "0d694b503e5ea0f6088a790f09390efb1be2688ad92213f5e82fa2f343cd18c4",
+      "bytes": 1275936
+    },
+    {
+      "record": "S010R02",
+      "url": "https://physionet.org/files/eegmmidb/1.0.0/S010/S010R02.edf",
+      "sha256": "d44f5f6c774771bc2b6cdd6d29c7f558e11ad11e6198cf4603f473edd4b2074a",
+      "bytes": 1275936
+    },
+    {
+      "record": "S019R01",
+      "url": "https://physionet.org/files/eegmmidb/1.0.0/S019/S019R01.edf",
+      "sha256": "2c542b11398dfe863ffdfa3e94aa8ee3fe6414b5ca384c7a242b018dd9e9df12",
+      "bytes": 1275936
+    },
+    {
+      "record": "S019R02",
+      "url": "https://physionet.org/files/eegmmidb/1.0.0/S019/S019R02.edf",
+      "sha256": "0e82a0cc44fd65c15b9cfaac7143a9915c1712d6286feb81396911e7d4c06925",
+      "bytes": 1275936
+    },
+    {
+      "record": "S028R01",
+      "url": "https://physionet.org/files/eegmmidb/1.0.0/S028/S028R01.edf",
+      "sha256": "7aefa2fd7d92490654beb7deb417dd5e04c9d7c924716c16a48ee3d73ad6c3ce",
+      "bytes": 1275936
+    },
+    {
+      "record": "S028R02",
+      "url": "https://physionet.org/files/eegmmidb/1.0.0/S028/S028R02.edf",
+      "sha256": "3663ccafe904bbf31e929a7999a03e8c387aa645b5a90c8d11b0a8bf751f3d7d",
+      "bytes": 1275936
+    },
+    {
+      "record": "S037R01",
+      "url": "https://physionet.org/files/eegmmidb/1.0.0/S037/S037R01.edf",
+      "sha256": "51182f52a9316783ef7d393bc1354efcac916524dfa826b3519b132bf516f7db",
+      "bytes": 1275936
+    },
+    {
+      "record": "S037R02",
+      "url": "https://physionet.org/files/eegmmidb/1.0.0/S037/S037R02.edf",
+      "sha256": "9d4da39ddfef739b7a2b0b4fc6e9a748cce3c227c665f6a05fcc8a7da91feb9f",
+      "bytes": 1275936
+    },
+    {
+      "record": "S046R01",
+      "url": "https://physionet.org/files/eegmmidb/1.0.0/S046/S046R01.edf",
+      "sha256": "49b18f6779e3fdb549c80551379d76ab5fa7f9faa429e171bf4cd38f121ae5d7",
+      "bytes": 1275936
+    },
+    {
+      "record": "S046R02",
+      "url": "https://physionet.org/files/eegmmidb/1.0.0/S046/S046R02.edf",
+      "sha256": "73f41c42ba32cc7acb2d2312bd33308378310e3a4be74490589b95e91fb64d45",
+      "bytes": 1275936
+    },
+    {
+      "record": "S055R01",
+      "url": "https://physionet.org/files/eegmmidb/1.0.0/S055/S055R01.edf",
+      "sha256": "38df022c18db1a69e74261fefd85f397b0b55b457384c4c7208ef00f7f6231c6",
+      "bytes": 1275936
+    },
+    {
+      "record": "S055R02",
+      "url": "https://physionet.org/files/eegmmidb/1.0.0/S055/S055R02.edf",
+      "sha256": "e872c1d3f02e88cd7c040953e4693c851899a0e3020e85aec1373db26cb1503b",
+      "bytes": 1275936
+    },
+    {
+      "record": "S064R01",
+      "url": "https://physionet.org/files/eegmmidb/1.0.0/S064/S064R01.edf",
+      "sha256": "e208a4c403cb3597ee704d7b59918e86faf195fdaa28587b84efc86708109219",
+      "bytes": 1275936
+    },
+    {
+      "record": "S064R02",
+      "url": "https://physionet.org/files/eegmmidb/1.0.0/S064/S064R02.edf",
+      "sha256": "ba4aac54d62892710166b5038da3485a1158d1e03cca99fa9710922623a35bd6",
+      "bytes": 1275936
+    },
+    {
+      "record": "S073R01",
+      "url": "https://physionet.org/files/eegmmidb/1.0.0/S073/S073R01.edf",
+      "sha256": "be8473cb11d653152f32965bfc62691bae4b3df7fbc1e193840667f5912cfb73",
+      "bytes": 1275936
+    },
+    {
+      "record": "S073R02",
+      "url": "https://physionet.org/files/eegmmidb/1.0.0/S073/S073R02.edf",
+      "sha256": "843e65b4b436dbd13649e680c90c807d033bb15de8e80e167dcec74335c5db60",
+      "bytes": 1275936
+    },
+    {
+      "record": "S082R01",
+      "url": "https://physionet.org/files/eegmmidb/1.0.0/S082/S082R01.edf",
+      "sha256": "c36d3ce061cef168595ebbf3995891c60fcefa82dc1534f6dbc4fc6312d09ebe",
+      "bytes": 1275936
+    },
+    {
+      "record": "S082R02",
+      "url": "https://physionet.org/files/eegmmidb/1.0.0/S082/S082R02.edf",
+      "sha256": "5a60133110089cd88b358a949f2e1d584fa14f90ff4c4016554f4e3a827aed5c",
+      "bytes": 1275936
+    },
+    {
+      "record": "S091R01",
+      "url": "https://physionet.org/files/eegmmidb/1.0.0/S091/S091R01.edf",
+      "sha256": "98db88036017237d6b096d1307927fcbb21aedd5412a55ec641912a9a8dc1cf4",
+      "bytes": 1275936
+    },
+    {
+      "record": "S091R02",
+      "url": "https://physionet.org/files/eegmmidb/1.0.0/S091/S091R02.edf",
+      "sha256": "a7a4ae35661c7ca877f353762e1717f6441dea1fa345fc8e4908381197cd25aa",
+      "bytes": 1275936
+    },
+    {
+      "record": "S100R01",
+      "url": "https://physionet.org/files/eegmmidb/1.0.0/S100/S100R01.edf",
+      "sha256": "f3741fda19dfb05973fb367c6f9663df5a9a1c378324c223e677e59cb4450fa8",
+      "bytes": 1275936
+    },
+    {
+      "record": "S100R02",
+      "url": "https://physionet.org/files/eegmmidb/1.0.0/S100/S100R02.edf",
+      "sha256": "506d0a77e01e0326076136cf41c4dfc5ee6206376f20da6efb858affa1c044e5",
+      "bytes": 1275936
+    }
+  ]
+}
